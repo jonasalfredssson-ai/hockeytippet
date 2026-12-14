@@ -1393,6 +1393,7 @@ function viewHem(){
   const idx = rounds.indexOf(round);
   const isCur = round===currentRound();
   const ms = matchesInRound(round);
+  const aheadList = rounds.slice(idx+1, idx+1+(window.__aheadCount||5)); // omgångarna efter den valda: tippa framåt
   return `
     <div class="pagehead">Hej ${u.name}!</div>
     <div class="subhead">${T('homeSub')}</div>
@@ -1414,8 +1415,18 @@ function viewHem(){
       <div id="rsb_${round}">${ms.length && ms.some(m=>!isLocked(m)) ? roundStatusBanner(round, ms) : ''}</div>
       ${ms.length ? roundSixBanner(round, u.id) : ''}
     </div>
+    ${aheadList.map(r=>{
+      const rms = matchesInRound(r);
+      return `<div class="card">
+        <div class="rtitle" style="margin-bottom:8px">${roundDateLabel(r)}</div>
+        ${rms.map(m=>matchBlock(m, u.id)).join('')}
+        <div id="rsb_${r}">${rms.some(m=>!isLocked(m)) ? roundStatusBanner(r, rms) : ''}</div>
+      </div>`;}).join('')}
+    ${idx+1+aheadList.length<rounds.length ? `<button class="bigbtn secondary" onclick="window.__aheadMore()">Visa fler kommande omgångar</button>` : ''}
   `;
 }
+window.__aheadCount = 5;
+window.__aheadMore = function(){ window.__aheadCount += 5; render(); };
 window.__homeRoundStep = function(d){
   const rounds = allRounds();
   const idx = rounds.indexOf(homeRoundCursor);
