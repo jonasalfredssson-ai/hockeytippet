@@ -572,9 +572,12 @@ function roundDateLabel(round){
 }
 function currentRound(){
   const rs = allRounds();
+  // aktuell omgång = första omgången med en match som går att tippa (spelstoppet har inte gått)
   for(const r of rs){
-    const ms = matchesInRound(r);
-    if(ms.some(m=>!isFinished(m))) return r;
+    if(matchesInRound(r).some(m=>!isLocked(m))) return r;
+  }
+  for(const r of rs){
+    if(matchesInRound(r).some(m=>!isFinished(m))) return r;
   }
   return rs[rs.length-1];
 }
