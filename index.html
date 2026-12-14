@@ -1,0 +1,2410 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SHL-Tippet</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Oswald:wght@400;500;600;700&family=Work+Sans:wght@400;500;600;700&display=swap');
+
+:root{
+  --bg:#0B1622;
+  --bg-elev:#0F1E2C;
+  --surface:#132A3D;
+  --surface-2:#1C3B54;
+  --border:#254B68;
+  --text:#EAF2F8;
+  --muted:#84A0B8;
+  --accent:#F2B705;
+  --accent-ink:#2A1D00;
+  --ice:#4FC3F7;
+  --good:#33C77B;
+  --bad:#E8553B;
+  --draw:#9FB4C7;
+}
+*{box-sizing:border-box;}
+body{
+  margin:0;
+  background:var(--bg);
+  color:var(--text);
+  font-family:'Work Sans',sans-serif;
+  -webkit-font-smoothing:antialiased;
+}
+#shl-root{min-height:100vh;display:flex;}
+h1,h2,h3,.display{font-family:'Oswald',sans-serif;letter-spacing:0.01em;margin:0;}
+button{font-family:inherit;cursor:pointer;}
+input,select,textarea{font-family:inherit;}
+
+.sidebar{
+  width:220px;flex-shrink:0;background:var(--bg-elev);
+  border-right:1px solid var(--border);
+  padding:20px 12px;display:flex;flex-direction:column;gap:4px;
+}
+.brand{
+  font-family:'Oswald',sans-serif;font-weight:700;font-size:20px;
+  color:var(--accent);padding:6px 10px 22px 10px;line-height:1.15;
+}
+.brand small{display:block;font-family:'Work Sans',sans-serif;font-weight:500;font-size:11px;color:var(--muted);letter-spacing:.04em;}
+.navlink{
+  display:flex;align-items:center;gap:10px;padding:11px 12px;border-radius:8px;
+  color:var(--muted);text-decoration:none;font-size:15px;font-weight:500;border:none;background:none;text-align:left;width:100%;
+}
+.navlink:hover{background:var(--surface);color:var(--text);}
+.navlink.active{background:var(--surface-2);color:var(--text);}
+.navlink .ic{font-size:17px;width:20px;text-align:center;}
+
+.main{flex:1;min-width:0;padding:28px 32px 100px 32px;max-width:900px;}
+.topbar{display:flex;justify-content:space-between;align-items:center;margin-bottom:22px;gap:12px;flex-wrap:wrap;}
+.whoami{font-size:13px;color:var(--muted);}
+.whoami b{color:var(--text);}
+.linkbtn{background:none;border:none;color:var(--ice);font-size:13px;text-decoration:underline;padding:0;}
+
+.card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:20px;}
+.card + .card{margin-top:16px;}
+.pagehead{font-size:26px;font-weight:600;margin-bottom:4px;}
+.subhead{color:var(--muted);font-size:14px;margin-bottom:18px;}
+
+.statgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:18px;}
+.statbox{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:16px;text-align:center;}
+.statbox .num{font-family:'Oswald',sans-serif;font-size:32px;font-weight:600;color:var(--accent);}
+.statbox .lbl{font-size:12px;color:var(--muted);margin-top:2px;}
+
+.roundnav{display:flex;align-items:center;gap:10px;margin-bottom:16px;flex-wrap:wrap;}
+.roundnav .rtitle{font-family:'Oswald',sans-serif;font-size:18px;font-weight:600;flex:1;text-align:center;min-width:120px;}
+.iconbtn{background:var(--surface);border:1px solid var(--border);color:var(--text);border-radius:8px;padding:8px 12px;font-size:15px;}
+.iconbtn:hover{background:var(--surface-2);}
+select.roundsel{background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:8px;padding:8px 10px;font-size:14px;}
+
+.match{border:1px solid var(--border);border-radius:12px;padding:16px;margin-bottom:12px;background:var(--bg-elev);
+  border-left-width:4px;transition:border-color .15s;}
+.match.tip-filled{border-left-color:var(--good);}
+.match.tip-empty{border-left-color:var(--bad);}
+.match .mrow{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;}
+.teams{font-family:'Oswald',sans-serif;font-size:17px;font-weight:500;}
+.meta{font-size:12px;color:var(--muted);margin-top:2px;}
+.pill{font-size:11px;font-weight:600;padding:3px 9px;border-radius:20px;letter-spacing:.02em;}
+.pill.open{background:rgba(51,199,123,.15);color:var(--good);}
+.pill.closed{background:rgba(232,85,59,.15);color:var(--bad);}
+.pill.done{background:rgba(79,195,247,.15);color:var(--ice);}
+
+.pickrow{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap;align-items:center;}
+.teamscoreline{display:flex;align-items:center;justify-content:center;gap:10px;margin-top:10px;flex-wrap:nowrap;}
+.teamname{font-family:'Oswald',sans-serif;font-weight:600;font-size:19px;flex:1;min-width:0;
+  display:flex;flex-direction:column;align-items:center;gap:5px;text-align:center;overflow-wrap:anywhere;line-height:1.15;}
+.tlogo{width:34px;height:34px;object-fit:contain;flex-shrink:0;}
+.tinit{display:inline-flex;align-items:center;justify-content:center;border-radius:50%;background:var(--surface-2);
+  border:1px solid var(--border);font-family:'Oswald',sans-serif;font-size:12px;font-weight:600;color:var(--muted);}
+@media (max-width:480px){
+  .teamname{font-size:15px;}
+  .tlogo{width:28px;height:28px;}
+  .scorepair input{width:42px !important;}
+  .teamscoreline{gap:6px;}
+}
+.scorepair{display:flex;align-items:center;gap:6px;flex-shrink:0;}
+.scorepair input{width:48px;text-align:center;background:var(--surface);border:1px solid var(--border);color:var(--text);
+  border-radius:8px;padding:9px 4px;font-size:17px;}
+.scorenum{font-family:'Oswald',sans-serif;font-size:22px;font-weight:600;min-width:30px;text-align:center;}
+.x1x2display{display:flex;gap:8px;}
+.pickbtn{border:1px solid var(--border);background:var(--surface);color:var(--text);
+  border-radius:8px;padding:9px 16px;font-weight:600;font-size:14px;min-width:44px;}
+.pickbtn.ro{text-align:center;opacity:.4;user-select:none;}
+.pickbtn.ro.sel{opacity:1;}
+.pickbtn.sel{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);}
+.scoreinputs{display:flex;align-items:center;gap:6px;margin-left:auto;}
+.scoreinputs input{width:46px;text-align:center;background:var(--surface);border:1px solid var(--border);
+  color:var(--text);border-radius:8px;padding:8px 4px;font-size:15px;}
+.dash{color:var(--muted);font-weight:600;}
+
+.resultrow{display:flex;justify-content:space-between;align-items:center;margin-top:8px;font-size:14px;flex-wrap:wrap;gap:8px;}
+.resultrow .lbl{color:var(--muted);}
+.pts{font-family:'Oswald',sans-serif;font-weight:600;font-size:15px;}
+.pts.exact{color:var(--good);}
+.pts.correct, .pts.partial{color:var(--ice);}
+.pts.wrong{color:var(--muted);}
+
+.bigbtn{
+  width:100%;background:var(--accent);color:var(--accent-ink);border:none;border-radius:12px;
+  padding:16px;font-family:'Oswald',sans-serif;font-weight:600;font-size:17px;margin-top:14px;
+  letter-spacing:.02em;
+}
+.bigbtn:disabled{opacity:.4;}
+.bigbtn.secondary{background:var(--surface-2);color:var(--text);}
+.bigbtn.danger{background:var(--bad);color:#fff;}
+
+.banner{border-radius:10px;padding:12px 14px;font-size:14px;margin-bottom:14px;}
+.banner.warn{background:rgba(242,183,5,.13);color:var(--accent);border:1px solid rgba(242,183,5,.35);}
+.banner.bad{background:rgba(232,85,59,.13);color:var(--bad);border:1px solid rgba(232,85,59,.35);}
+.banner.ok{background:rgba(51,199,123,.13);color:var(--good);border:1px solid rgba(51,199,123,.35);}
+.banner.info{background:rgba(79,195,247,.1);color:var(--ice);border:1px solid rgba(79,195,247,.3);}
+
+table{width:100%;border-collapse:collapse;font-size:14px;}
+th,td{text-align:left;padding:9px 8px;border-bottom:1px solid var(--border);}
+th{color:var(--muted);font-weight:600;font-size:12px;text-transform:none;}
+tr:last-child td{border-bottom:none;}
+.rankname{font-weight:600;}
+.medal{margin-right:6px;}
+
+.gate{
+  position:fixed;inset:0;background:var(--bg);display:flex;align-items:center;justify-content:center;
+  z-index:50;flex-direction:column;gap:18px;padding:20px;text-align:center;
+}
+.gate .puck{width:64px;height:64px;border-radius:50%;background:radial-gradient(circle at 35% 30%, #2b3f52, #0a1119 70%);
+  border:3px solid var(--accent);margin-bottom:6px;}
+.gate h1{font-size:30px;color:var(--accent);}
+.gate select, .gate input{
+  background:var(--surface);border:1px solid var(--border);color:var(--text);border-radius:10px;
+  padding:13px 16px;font-size:16px;width:280px;max-width:80vw;text-align:center;
+}
+.gate button{margin-top:4px;}
+
+.tabs{display:flex;gap:6px;margin-bottom:18px;flex-wrap:wrap;}
+.tabbtn{background:var(--surface);border:1px solid var(--border);color:var(--muted);border-radius:8px;
+  padding:9px 14px;font-size:13px;font-weight:600;}
+.tabbtn.active{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);}
+
+.formrow{display:grid;grid-template-columns:1fr;gap:8px;margin-bottom:10px;}
+.formgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;margin-bottom:10px;}
+.formgrid label{font-size:11px;color:var(--muted);display:block;margin-bottom:3px;}
+.formgrid input, .formgrid select{width:100%;background:var(--bg-elev);border:1px solid var(--border);color:var(--text);
+  border-radius:8px;padding:9px 10px;font-size:14px;}
+textarea.csv{width:100%;min-height:90px;background:var(--bg-elev);border:1px solid var(--border);color:var(--text);
+  border-radius:8px;padding:10px;font-size:13px;font-family:monospace;}
+
+.rowline{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 0;border-bottom:1px solid var(--border);font-size:14px;flex-wrap:wrap;}
+.rowline:last-child{border-bottom:none;}
+.smallbtn{background:var(--surface-2);border:1px solid var(--border);color:var(--text);border-radius:7px;padding:6px 10px;font-size:12px;}
+.smallbtn.danger{background:rgba(232,85,59,.15);color:var(--bad);border-color:rgba(232,85,59,.35);}
+.chip{background:var(--surface-2);border-radius:20px;padding:3px 10px;font-size:11px;color:var(--muted);}
+
+.bars-scroll{overflow-x:auto;-webkit-overflow-scrolling:touch;scroll-snap-type:x proximity;padding-bottom:6px;}
+.bars{display:flex;align-items:flex-end;gap:8px;height:160px;width:max-content;min-width:100%;}
+.barcol{width:30px;flex:0 0 30px;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;scroll-snap-align:end;}
+.barval{font-size:11px;color:var(--text);margin-bottom:3px;height:14px;line-height:14px;}
+.bar{width:100%;background:var(--accent);border-radius:4px 4px 0 0;min-height:2px;max-height:calc(100% - 34px);}
+.barlbl{font-size:11px;color:var(--muted);margin-top:4px;height:14px;line-height:14px;}
+.mv{font-size:12px;font-weight:700;white-space:nowrap;}
+.mv-up{color:var(--good);}
+.mv-down{color:var(--bad);}
+.mv-same{color:var(--muted);}
+
+
+.weekhead{display:flex;align-items:center;gap:10px;margin:0 0 12px 0;flex-wrap:wrap;}
+.weekhead .wtitle{font-family:'Oswald',sans-serif;font-size:18px;font-weight:600;flex:1;text-align:center;min-width:140px;}
+.weekgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:22px;}
+.weekbox{background:var(--surface);border:1px solid var(--border);border-top-width:4px;border-radius:12px;padding:14px 10px;text-align:center;}
+.weekbox .wb-emoji{font-size:26px;line-height:1;}
+.weekbox .wb-title{font-size:12px;font-weight:600;color:var(--muted);margin:6px 0 8px 0;text-transform:uppercase;letter-spacing:.04em;}
+.weekbox .wb-name{font-family:'Oswald',sans-serif;font-size:20px;font-weight:600;line-height:1.2;word-break:break-word;}
+.weekbox .wb-detail{font-size:13px;color:var(--muted);margin-top:4px;}
+.weekbox.win{border-top-color:var(--good);}
+.weekbox.lose{border-top-color:var(--bad);}
+.weekbox.climb{border-top-color:var(--ice);}
+.weekbox.fall{border-top-color:#E8943B;}
+.weekbox.six{border-top-color:var(--accent);}
+.weekbox.skrall{border-top-color:#E8553B;}
+.weekbox .wb-name{overflow-wrap:anywhere;}
+
+/* ---------- Halloween-tema (slås på automatiskt 1 okt – 2 nov, se THEME_MODE) ---------- */
+html.halloween{--bg:#120B1C;--bg-elev:#1A1027;--surface:#241637;--surface-2:#33204D;--border:#4A2F6E;
+  --text:#F3EAFB;--muted:#A992C4;--accent:#FF7A1A;--accent-ink:#2A1300;--ice:#B388FF;}
+html.halloween body{background:radial-gradient(ellipse at 50% -10%, #2a1648 0%, var(--bg) 55%);background-attachment:fixed;}
+html.halloween .pagehead::after{content:' 👻';}
+html.halloween .brand{text-shadow:0 0 14px rgba(255,122,26,.45);}
+html.halloween .gate h1{text-shadow:0 0 18px rgba(255,122,26,.6);}
+.sidebar,.main{position:relative;z-index:1;}
+#hw-deco{position:fixed;inset:0;pointer-events:none;z-index:0;overflow:hidden;display:none;}
+html.halloween #hw-deco{display:block;}
+.hw-float{position:absolute;font-size:36px;opacity:.2;animation:hwfloat 9s ease-in-out infinite;}
+.hw-web{position:absolute;top:-4px;right:-4px;font-size:84px;opacity:.28;transform:rotate(8deg);}
+@keyframes hwfloat{0%,100%{transform:translateY(0) rotate(-7deg);}50%{transform:translateY(-20px) rotate(7deg);}}
+@media (prefers-reduced-motion:reduce){.hw-float{animation:none;}}
+
+/* ---------- Jultema (1 dec – 6 jan) ---------- */
+html.jul{--bg:#0B1A14;--bg-elev:#10241B;--surface:#163326;--surface-2:#1F4533;--border:#2F6B4C;
+  --text:#F4F8F5;--muted:#8FB5A2;--accent:#F2C94C;--accent-ink:#2A1F00;--ice:#9EE6FF;}
+html.jul body{background:radial-gradient(ellipse at 50% -10%, #17402c 0%, var(--bg) 55%);background-attachment:fixed;}
+html.jul .pagehead::after{content:' 🎄';}
+html.jul .brand{text-shadow:0 0 14px rgba(242,201,76,.45);}
+html.jul .gate h1{text-shadow:0 0 18px rgba(242,201,76,.6);}
+html.jul #hw-deco{display:block;}
+.snow{position:absolute;top:-8vh;color:#fff;opacity:.55;animation:snowfall 12s linear infinite;}
+@keyframes snowfall{0%{transform:translate(0,-8vh);}50%{transform:translate(24px,50vh);}100%{transform:translate(-12px,110vh);}}
+@media (prefers-reduced-motion:reduce){.snow{animation:none;top:20%;}}
+
+/* ---------- 6-poängare: animation ---------- */
+.match.six-hit{border-left-color:var(--accent);position:relative;overflow:hidden;animation:sixglow 2.4s ease-in-out infinite;}
+.match.six-hit::after{content:'';position:absolute;top:0;left:-60%;width:40%;height:100%;pointer-events:none;
+  background:linear-gradient(100deg,transparent,rgba(255,255,255,.14),transparent);animation:sixshine 3.4s ease-in-out infinite;}
+@keyframes sixglow{0%,100%{box-shadow:0 0 0 1px rgba(242,183,5,.3),0 0 10px rgba(242,183,5,.15);}
+  50%{box-shadow:0 0 0 1px rgba(242,183,5,.7),0 0 26px rgba(242,183,5,.45);}}
+@keyframes sixshine{0%{left:-60%;}60%,100%{left:130%;}}
+.sixbadge{display:inline-block;font-family:'Oswald',sans-serif;font-weight:700;font-size:14px;color:var(--accent-ink);
+  background:var(--accent);padding:4px 12px;border-radius:20px;animation:sixpop 1.6s ease-in-out infinite;}
+@keyframes sixpop{0%,100%{transform:scale(1);}50%{transform:scale(1.12);}}
+#six-overlay{position:fixed;inset:0;z-index:300;pointer-events:none;overflow:hidden;}
+.six-toast{position:absolute;left:50%;top:20%;background:var(--surface);border:2px solid var(--accent);border-radius:18px;
+  padding:18px 22px;text-align:center;box-shadow:0 0 44px rgba(242,183,5,.55);max-width:88vw;
+  pointer-events:auto;cursor:pointer;animation:sixtoast 8s ease forwards;}
+.six-toast .t-round{color:var(--muted);font-size:13px;margin-top:4px;}
+.six-toast .t-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:14px 0 10px 0;}
+.six-toast .t-stats div{background:var(--bg-elev);border-radius:10px;padding:8px 2px;}
+.six-toast .t-stats b{display:block;font-family:'Oswald',sans-serif;font-size:22px;color:var(--accent);line-height:1.1;}
+.six-toast .t-stats span{display:block;font-size:10px;color:var(--muted);margin-top:2px;}
+.six-toast .t-list{list-style:none;margin:0;padding:0;text-align:left;font-size:14px;}
+.six-toast .t-list li{padding:5px 0;border-top:1px solid var(--border);}
+.six-toast .t-list li::before{content:'🎯 ';}
+.six-toast .t-sum{font-size:17px;margin-top:10px;color:var(--text);}
+.six-toast .t-sum b{color:var(--accent);}
+.six-toast .t-close{color:var(--muted);font-size:11px;margin-top:10px;}
+.six-toast .t1{white-space:nowrap;font-family:'Oswald',sans-serif;font-size:30px;font-weight:700;color:var(--accent);line-height:1.1;}
+.six-toast .t2{color:var(--text);font-size:15px;margin-top:6px;}
+@keyframes sixtoast{
+  0%{opacity:0;transform:translate(-50%,24px) scale(.5);}
+  5%{opacity:1;transform:translate(-50%,0) scale(1.08);}
+  9%{transform:translate(-50%,0) scale(1);}
+  94%{opacity:1;transform:translate(-50%,0) scale(1);}
+  100%{opacity:0;transform:translate(-50%,-14px) scale(1);}}
+.confetti{position:absolute;top:-24px;opacity:.95;animation:confall linear forwards;}
+@keyframes confall{0%{transform:translateY(0) rotate(0deg);}100%{transform:translateY(112vh) rotate(720deg);}}
+@media (prefers-reduced-motion:reduce){
+  .match.six-hit,.match.six-hit::after,.sixbadge{animation:none;}
+  .confetti{display:none;}
+}
+
+/* ---------- Nedräkning till spelstopp ---------- */
+.cd-card{text-align:center;border-top:4px solid var(--accent);margin-bottom:18px;}
+.cd-card.cd-ok{border-top-color:var(--good);}
+.cd-card.cd-urgent{border-top-color:var(--bad);}
+.cd-label{font-size:12px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;}
+.cd-time{font-family:'Oswald',sans-serif;font-size:44px;font-weight:600;color:var(--accent);line-height:1.1;margin:4px 0;font-variant-numeric:tabular-nums;}
+.cd-card.cd-urgent .cd-time{color:var(--bad);}
+.cd-card.cd-ok .cd-time{color:var(--good);}
+.cd-sub{font-size:13px;color:var(--muted);}
+.cd-status{margin-top:10px;font-size:14px;}
+@media (max-width:480px){ .cd-time{font-size:36px;} }
+
+.announce{border-left:4px solid var(--accent);margin-bottom:18px;}
+.an-label{font-size:12px;font-weight:600;color:var(--accent);text-transform:uppercase;letter-spacing:.06em;margin-bottom:6px;}
+.an-text{font-size:15px;line-height:1.45;}
+
+.statgrid.four{grid-template-columns:repeat(4,1fr);}
+@media (max-width:480px){ .statgrid.four{grid-template-columns:repeat(2,1fr);} }
+.rk-medal{font-size:28px;line-height:1;vertical-align:middle;display:inline-block;}
+.rk-1 .rk-medal{font-size:32px;}
+tr.rk-top td{padding-top:12px;padding-bottom:12px;vertical-align:middle;}
+tr.rk-top .rankname{font-weight:800;font-size:17px;}
+tr.rk-1 .rankname{font-size:18px;}
+
+.navlink .ic{position:relative;}
+.nav-new{position:absolute;top:-7px;right:-9px;font-size:12px;line-height:1;color:var(--accent);
+  text-shadow:0 0 6px rgba(242,183,5,.8);animation:navstar 1.8s ease-in-out infinite;}
+@keyframes navstar{0%,100%{transform:scale(1);}50%{transform:scale(1.35);}}
+@media (prefers-reduced-motion:reduce){.nav-new{animation:none;}}
+
+.new-chip{display:inline-block;font-family:'Work Sans',sans-serif;font-size:11px;font-weight:700;color:var(--accent-ink);
+  background:var(--accent);border-radius:20px;padding:3px 9px;margin-left:6px;vertical-align:middle;
+  box-shadow:0 0 12px rgba(242,183,5,.6);animation:navstar 1.8s ease-in-out infinite;}
+@media (prefers-reduced-motion:reduce){.new-chip{animation:none;}}
+
+.cd-card.cd-live{border-top-color:var(--ice);}
+.cd-live-txt{color:var(--ice) !important;}
+tr.tip-new td{background:rgba(242,183,5,.08);}
+.row-star{color:var(--accent);font-size:13px;text-shadow:0 0 6px rgba(242,183,5,.8);display:inline-block;animation:navstar 1.8s ease-in-out infinite;}
+@media (prefers-reduced-motion:reduce){.row-star{animation:none;}}
+
+.dur-row{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;}
+.dur-opt{position:relative;}
+.dur-opt input{position:absolute;opacity:0;pointer-events:none;}
+.dur-opt span{display:inline-block;padding:8px 12px;border-radius:8px;border:1px solid var(--border);background:var(--surface);
+  color:var(--text);font-size:14px;font-weight:600;cursor:pointer;}
+.dur-opt input:checked + span{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);}
+.dur-opt input:focus-visible + span{outline:2px solid var(--ice);outline-offset:2px;}
+.dur-off input:checked + span{background:var(--surface-2);color:var(--text);border-color:var(--muted);}
+
+.rowline.admin-match{padding:10px 12px;margin-bottom:8px;border-radius:10px;border:1px solid var(--border);border-left-width:5px;}
+.rowline.admin-match.res-done{background:rgba(51,199,123,.12);border-color:rgba(51,199,123,.45);border-left-color:var(--good);}
+.rowline.admin-match.res-missing{background:var(--bg-elev);border-left-color:var(--muted);}
+.rowline.admin-match.res-error{background:rgba(232,85,59,.12);border-left-color:var(--bad);}
+.mobiletabs{display:none;}
+@media (max-width:820px){
+  .sidebar{display:none;}
+  .main{padding:16px 14px 90px 14px;max-width:100%;}
+  .mobiletabs{
+    display:flex;position:fixed;bottom:0;left:0;right:0;background:var(--bg-elev);
+    border-top:1px solid var(--border);z-index:20;padding:6px 2px;justify-content:space-around;
+  }
+  .mobiletabs .navlink{flex-direction:column;gap:2px;font-size:10px;padding:6px 4px;width:auto;flex:1;text-align:center;align-items:center;}
+  .mobiletabs .navlink .ic{font-size:19px;}
+  .statgrid{grid-template-columns:repeat(3,1fr);}
+}
+</style>
+
+</head>
+<body>
+<div id="shl-root"></div>
+<script>
+/* Felvakt: om sidan blir tom visas en förklaring i stället för en vit sida */
+(function(){
+  var errs = [];
+  window.addEventListener('error', function(e){ errs.push((e.message||'Fel') + (e.lineno ? ' (rad ' + e.lineno + ')' : '')); });
+  function show(){
+    var root = document.getElementById('shl-root');
+    if(!root || root.innerHTML.trim()) return;
+    var txt = errs.join(' | ');
+    var tips = [];
+    if(/Unexpected|Invalid or unexpected token|SyntaxError|missing|unterminated/i.test(txt))
+      tips.push('Ett citattecken eller tecken har gått sönder i de tre raderna du ändrade (ADMIN_CODE, SUPABASE_URL, SUPABASE_ANON_KEY). Varje värde ska stå mellan två raka citattecken \' \' och raden ska sluta med ; – titta så att inte ’ eller ” har kommit in (händer i TextEdit på Mac) och att nyckeln står på EN rad.');
+    if(/supabase is not defined|reading .createClient/i.test(txt))
+      tips.push('Databas-biblioteket kunde inte laddas. Kontrollera att datorn är ansluten till internet och ladda om sidan.');
+    if(!tips.length) tips.push('Sidan kunde inte starta. Kontrollera de tre raderna du ändrade i index.html, och att filen sparades som vanlig text med namnet index.html.');
+    root.innerHTML = '<div style="max-width:560px;margin:40px auto;padding:24px;font-family:system-ui,sans-serif;background:#1b2230;color:#eef2f7;border-radius:14px;line-height:1.5">'
+      + '<h2 style="margin-top:0;color:#ff9b5e">Sidan kunde inte starta</h2>'
+      + tips.map(function(t){ return '<p>👉 ' + t + '</p>'; }).join('')
+      + (txt ? '<p style="font-family:monospace;font-size:12px;color:#ff8a8a">Tekniskt fel: ' + txt.replace(/</g,'&lt;') + '</p>' : '')
+      + '<button onclick="location.reload()" style="padding:10px 18px;border-radius:10px;border:0;background:#3b82f6;color:#fff;font-size:15px">Försök igen</button></div>';
+  }
+  window.addEventListener('load', function(){ setTimeout(function(){ if(errs.length) show(); }, 800); setTimeout(show, 8000); });
+})();
+</script>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
+<script>
+(function(){
+
+/* Säsongstema: 'auto' = Halloween 1 okt – 2 nov och jul 1 dec – 6 jan, annars vanligt utseende.
+   Du kan också tvinga ett tema: 'halloween', 'jul' eller 'ingen' (alltid av). */
+const THEME_MODE = 'auto';
+function currentTheme(){
+  if(THEME_MODE==='halloween' || THEME_MODE==='jul') return THEME_MODE;
+  if(THEME_MODE==='ingen') return null;
+  const d = new Date(), m = d.getMonth()+1, day = d.getDate();
+  if(m===10 || (m===11 && day<=2)) return 'halloween';
+  if(m===12 || (m===1 && day<=6)) return 'jul';
+  return null;
+}
+function themeEmoji(){ const t=currentTheme(); return t==='halloween'?'🎃':t==='jul'?'🎄':'🏒'; }
+function themeDeco(){ const t=currentTheme(); return t==='halloween'?['🎃 ',' 👻']:t==='jul'?['🎄 ',' 🎅']:['','']; }
+function wbEmoji(key, def){
+  const map = {halloween:{win:'🎃',lose:'👻',climb:'🦇',fall:'🕷️',six:'💀',skrall:'⚡'}, jul:{win:'🎅',lose:'🥶',climb:'🦌',fall:'❄️',six:'🎁',skrall:'🧨'}};
+  const t = currentTheme();
+  return (t && map[t] && map[t][key]) ? map[t][key] : def;
+}
+const ADMIN_CODE = 'hockeyjonas'; // Ändra till valfritt lösenord för adminpanelen (enkelt skydd, inte riktig säkerhet)
+
+/* ============ SUPABASE-KONFIGURATION ============
+   Fyll i era egna värden nedan (Project Settings -> API i Supabase).
+   Kör supabase-setup.sql i Supabase SQL Editor EN gång innan sidan används,
+   det skapar tabellerna och lägger in lag, deltagare och hela spelschemat. */
+const SUPABASE_URL = 'https://wjjynvvjbxixzvvllejw.supabase.co';
+const SUPABASE_ANON_KEY = 'sb_publishable_mKIAhk0jZZKgQZFFfFQOkg_araisMlD';
+/* ================================================= */
+
+// tål små inklistringsfel: mellanslag, avslutande snedstreck eller /rest/v1 i adressen
+const SB_URL = (SUPABASE_URL||'').trim().replace(/\/(rest|auth)\/v1.*$/,'').replace(/\/+$/,'');
+const SB_KEY = (SUPABASE_ANON_KEY||'').trim();
+const NOT_CONFIGURED = !/^https:\/\/[a-z0-9-]+\.supabase\.co$/i.test(SB_URL) || SB_KEY.indexOf('KLISTRA')===0 || SB_KEY.length<20;
+const sb = window.supabase.createClient(NOT_CONFIGURED ? 'https://example.supabase.co' : SB_URL, NOT_CONFIGURED ? 'x' : SB_KEY);
+
+const DEFAULT_SETTINGS = { scoring:{ home:2, away:2, winner:2 } };
+
+let core = null;       // {teams, matches, users, settings}
+let predictions = [];  // array of prediction objects
+let me = null;         // {userId}
+let route = 'hem';
+let roundCursor = null; // which round the Tippa/Omgångar view is showing
+let homeRoundCursor = null; // which round the Hem view is showing
+let weekCursor = null; // Monday date (YYYY-MM-DD) of the week shown in Veckans utmärkelser
+let andraRoundCursor = null; // which round the Andras tips view is showing
+let adminTab = 'matcher';
+let minaFilter = 'alla';
+let loaded = false;
+let loadError = null;
+let adminUnlocked = (sessionStorage.getItem('shl_admin_ok')==='1');
+
+// ---------- Supabase <-> app mappning ----------
+function fromDbUser(r){
+  return { id:r.id, name:r.name };
+}
+function fromDbMatch(r){
+  return { id:r.id, round:r.round, homeTeam:r.home_team, awayTeam:r.away_team, date:r.match_date,
+    homeScoreReg:r.home_score_reg, awayScoreReg:r.away_score_reg,
+    homeScoreFinal:r.home_score_final, awayScoreFinal:r.away_score_final,
+    wentToOT:r.went_to_ot, manualLock:r.manual_lock, time:r.match_time||null };
+}
+function toDbMatch(m){
+  const o = { id:m.id, round:m.round, home_team:m.homeTeam, away_team:m.awayTeam, match_date:m.date,
+    home_score_reg:m.homeScoreReg, away_score_reg:m.awayScoreReg,
+    home_score_final:m.homeScoreFinal, away_score_final:m.awayScoreFinal,
+    went_to_ot:m.wentToOT, manual_lock:m.manualLock };
+  if(m.time) o.match_time = m.time;   // kolumnen match_time skapas av supabase-nystart-2026-12.sql
+  return o;
+}
+function fromDbPrediction(r){
+  return { id:r.id, userId:r.user_id, matchId:r.match_id, round:r.round, pick:r.pick,
+    homeGoals:r.home_goals, awayGoals:r.away_goals, submittedAt: r.submitted_at ? new Date(r.submitted_at).getTime() : null,
+    locked:r.locked, points:r.points, result:r.result };
+}
+function toDbPrediction(p){
+  return { id:p.id, user_id:p.userId, match_id:p.matchId, round:p.round, pick:p.pick,
+    home_goals:p.homeGoals, away_goals:p.awayGoals,
+    submitted_at: p.submittedAt ? new Date(p.submittedAt).toISOString() : new Date().toISOString(),
+    locked:p.locked, points:p.points, result:p.result };
+}
+
+// ---------- boot & data loading ----------
+// Supabase skickar max 1000 rader per anrop – hämta i omgångar så att inget saknas
+async function fetchAll(table, orderCols){
+  const PAGE = 1000; let from = 0; const out = [];
+  while(true){
+    let q = sb.from(table).select('*');
+    (orderCols||['id']).forEach(c=>{ q = q.order(c); });
+    const { data, error } = await q.range(from, from+PAGE-1);
+    if(error) return { data:null, error };
+    out.push(...(data||[]));
+    if(!data || data.length < PAGE) break;
+    from += PAGE;
+  }
+  return { data: out, error: null };
+}
+// räkna om poäng för spelade matcher där sparad poäng saknas eller inte stämmer
+async function repairScores(){
+  const byMatch = {}; core.matches.forEach(m=>byMatch[m.id]=m);
+  const fix = [];
+  predictions.forEach(p=>{
+    const m = byMatch[p.matchId];
+    if(!m || !isFinished(m)) return;
+    const {points, result} = scorePrediction(p, m);
+    if(p.points!==points || p.result!==result){ p.points=points; p.result=result; fix.push(p); }
+  });
+  if(!fix.length) return 0;
+  for(const p of fix){
+    const { error } = await sb.from('predictions').update({points:p.points, result:p.result}).eq('id', p.id);
+    if(error) console.error('Kunde inte rätta poäng för tips', p.id, error);
+  }
+  return fix.length;
+}
+async function loadAll(){
+  loadError = null;
+  if(NOT_CONFIGURED){
+    loadError = !/^https:\/\/[a-z0-9-]+\.supabase\.co$/i.test(SB_URL)
+      ? 'Adressen (SUPABASE_URL) i index.html ser inte rätt ut. Den ska se ut så här: https://abcdefghijk.supabase.co'
+      : 'Nyckeln (SUPABASE_ANON_KEY) i index.html är inte ifylld. Klistra in din Publishable key (börjar med sb_publishable_) eller anon-nyckeln (börjar med eyJ).';
+    loaded = true; return;
+  }
+  try{
+    let { data: settingsRow, error: e1 } = await sb.from('app_settings').select('*').eq('id','main').maybeSingle();
+    if(e1) throw e1;
+    if(!settingsRow){
+      settingsRow = { id:'main', scoring: DEFAULT_SETTINGS.scoring, teams: [] };
+      const { error: e1b } = await sb.from('app_settings').insert(settingsRow);
+      if(e1b) throw e1b;
+    }
+    const { data: matchRows, error: e2 } = await fetchAll('matches', ['round','match_date','id']);
+    if(e2) throw e2;
+    const { data: userRows, error: e3 } = await sb.from('participants').select('*').order('name');
+    if(e3) throw e3;
+    const { data: predRows, error: e4 } = await fetchAll('predictions', ['id']);
+    if(e4) throw e4;
+
+    core = {
+      teams: [...new Set([...(settingsRow.teams||[]), ...(matchRows||[]).flatMap(r=>[r.home_team, r.away_team])])].filter(Boolean).sort((a,b)=>a.localeCompare(b,'sv')),
+      matches: (matchRows||[]).map(fromDbMatch),
+      users: (userRows||[]).map(fromDbUser),
+      settings: { scoring: settingsRow.scoring || DEFAULT_SETTINGS.scoring, lockTime: settingsRow.lock_time || '14:59', weekOverrides: settingsRow.week_overrides || {}, roundLocks: settingsRow.round_locks || {}, texts: settingsRow.texts || {}, rankingAdj: settingsRow.ranking_adj || {} }
+    };
+    predictions = (predRows||[]).map(fromDbPrediction);
+    me = JSON.parse(localStorage.getItem('shl_me')||'null');
+    loaded = true;
+  }catch(err){
+    console.error('Kunde inte ladda data från Supabase:', err);
+    let msg = '';
+    if(err){
+      if(typeof err === 'string') msg = err;
+      else if(err.message) msg = err.message;
+      if(err.details) msg += (msg?' — ':'') + err.details;
+      if(err.hint) msg += ' ('+err.hint+')';
+      if(err.code) msg += ' [kod: '+err.code+']';
+      if(!msg){ try{ msg = JSON.stringify(err); }catch(e){ msg = String(err); } }
+    }
+    loadError = msg || 'Okänt fel utan detaljer — se webbläsarens konsol (F12) för mer info.';
+    const low = loadError.toLowerCase();
+    let hint = '';
+    if(/invalid api key|no api key|jwt|unauthorized|401/.test(low)) hint = 'Nyckeln stämmer inte. Kopiera Publishable key (sb_publishable_…) eller anon public-nyckeln igen från Supabase → Project Settings → API Keys.';
+    else if(/does not exist|could not find the table|schema cache|404|pgrst205|42p01/.test(low)) hint = 'Tabellerna saknas. Kör SQL-filen (supabase-setup-ny-kopia.sql) i Supabase → SQL Editor, och kontrollera att Data API är påslaget under Project Settings → Data API.';
+    else if(/permission denied|42501|row-level security/.test(low)) hint = 'Databasen nekar åtkomst. Kör SQL-filen (supabase-setup-ny-kopia.sql) igen i SQL Editor – den ger appen rätt behörigheter.';
+    else if(/failed to fetch|network|load failed/.test(low)) hint = 'Appen når inte databasen. Kontrollera adressen (SUPABASE_URL) och att projektet inte är pausat på supabase.com.';
+    if(hint) loadError = '👉 ' + hint + '  (Tekniskt fel: ' + loadError + ')';
+    loaded = true; // still stop the loading spinner, render() will show the error banner
+  }
+}
+async function saveMe(){ localStorage.setItem('shl_me', JSON.stringify(me)); }
+
+// ---------- domain helpers ----------
+function uid(prefix){ return prefix + '_' + Date.now().toString(36) + Math.random().toString(36).slice(2,7); }
+
+function roundLockTime(r){ return ((core.settings.roundLocks||{})[r]) || core.settings.lockTime || '14:59'; }
+// Spelstopp = matchens egen starttid (m.time). Saknas tid används omgångens/standardens stängningstid.
+function matchDateTime(m){ return new Date(m.date+'T'+(m.time||roundLockTime(m.round))+':00'); }
+function isFinished(m){ return m.homeScoreReg!=null && m.awayScoreReg!=null; }
+function isLocked(m){
+  if(m.manualLock) return true;
+  if(isFinished(m)) return true;
+  return Date.now() >= matchDateTime(m).getTime();
+}
+function actualResult(m){
+  if(!isFinished(m)) return null;
+  if(m.homeScoreReg>m.awayScoreReg) return '1';
+  if(m.homeScoreReg<m.awayScoreReg) return '2';
+  return 'X';
+}
+function allRounds(){
+  const rs = [...new Set(core.matches.map(m=>m.round))].sort((a,b)=>a-b);
+  return rs.length?rs:[1];
+}
+function matchesInRound(r){ return core.matches.filter(m=>m.round===r).sort((a,b)=> matchDateTime(a)-matchDateTime(b)); }
+function roundDateLabel(round){
+  const ms = matchesInRound(round);
+  if(!ms.length) return 'Omgång '+round;
+  const d = matchDateTime(ms[0]);
+  const s = d.toLocaleDateString('sv-SE',{weekday:'long', day:'numeric', month:'long', year:'numeric'});
+  return s.charAt(0).toUpperCase()+s.slice(1);
+}
+function currentRound(){
+  const rs = allRounds();
+  for(const r of rs){
+    const ms = matchesInRound(r);
+    if(ms.some(m=>!isFinished(m))) return r;
+  }
+  return rs[rs.length-1];
+}
+function getPrediction(userId, matchId){ return predictions.find(p=>p.userId===userId && p.matchId===matchId); }
+function userById(id){ return (core.users||[]).find(u=>u.id===id); }
+
+function scorePrediction(p, m){
+  const actual = actualResult(m);
+  if(actual==null) return {points:null, result:null};
+  const s = core.settings.scoring;
+  const homeHit = p.homeGoals===m.homeScoreReg;
+  const awayHit = p.awayGoals===m.awayScoreReg;
+  const winnerHit = p.pick===actual;
+  const points = (homeHit?s.home:0) + (awayHit?s.away:0) + (winnerHit?s.winner:0);
+  const result = (homeHit && awayHit) ? 'exact' : (points>0 ? 'partial' : 'wrong');
+  return {points, result};
+}
+async function rescoreMatch(matchId){
+  const m = core.matches.find(x=>x.id===matchId);
+  if(!m) return;
+  const toUpdate = [];
+  predictions.forEach(p=>{
+    if(p.matchId!==matchId) return;
+    const {points, result} = scorePrediction(p, m);
+    if(p.points!==points || p.result!==result){ p.points=points; p.result=result; toUpdate.push(p); }
+  });
+  for(const p of toUpdate){
+    const { error } = await sb.from('predictions').update({points:p.points, result:p.result}).eq('id', p.id);
+    if(error) console.error('Kunde inte spara poäng för tips', p.id, error);
+  }
+}
+function rankAdj(userId){
+  const a = ((core.settings && core.settings.rankingAdj) || {})[userId] || {};
+  return { pts: Number(a.pts)||0, exact: Number(a.exact)||0, played: Number(a.played)||0 };
+}
+function baseStats(userId){
+  const mine = predictions.filter(p=>p.userId===userId && p.points!=null);
+  const total = mine.reduce((a,p)=>a+p.points,0);
+  const exact = mine.filter(p=>p.result==='exact').length;
+  const correct = mine.filter(p=>p.result==='partial').length;
+  const wrong = mine.filter(p=>p.result==='wrong').length;
+  const four = mine.filter(p=>p.result!=='exact' && p.points===4).length;
+  const two = mine.filter(p=>p.result!=='exact' && p.points===2).length;
+  return { total, exact, correct, wrong, four, two, played: mine.length };
+}
+function userStats(userId){
+  const b = baseStats(userId), a = rankAdj(userId);
+  return Object.assign({}, b, { total: b.total + a.pts, exact: b.exact + a.exact, played: b.played + a.played });
+}
+function ranking(){
+  const rows = (core.users||[]).map(u=>({user:u, ...userStats(u.id)}));
+  rows.sort((a,b)=> b.total-a.total || b.exact-a.exact);
+  return rows;
+}
+function myPlacement(userId){
+  const r = ranking();
+  const idx = r.findIndex(x=>x.user.id===userId);
+  return idx<0?'-':(idx+1)+'.';
+}
+
+// ---------- CSV export ----------
+function downloadCSV(filename, rows){
+  const csv = rows.map(r=>r.map(v=>{
+    v = (v===null||v===undefined)?'':String(v);
+    if(v.includes(';')||v.includes('"')||v.includes('\n')) v = '"'+v.replace(/"/g,'""')+'"';
+    return v;
+  }).join(';')).join('\n');
+  const blob = new Blob(['\uFEFF'+csv], {type:'text/csv;charset=utf-8;'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = filename;
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
+window.exportPredictions = function(){
+  const rows = [['Namn','Omgång','Match','Tips 1X2','Tippat resultat','Riktigt resultat','Poäng','Inskickstid']];
+  predictions.forEach(p=>{
+    const m = core.matches.find(x=>x.id===p.matchId); if(!m) return;
+    const u = userById(p.userId);
+    rows.push([
+      u?u.name:p.userId, m.round, m.homeTeam+' – '+m.awayTeam, p.pick,
+      p.homeGoals+'–'+p.awayGoals,
+      isFinished(m)?(m.homeScoreReg+'–'+m.awayScoreReg):'',
+      p.points==null?'':p.points,
+      p.submittedAt?new Date(p.submittedAt).toLocaleString('sv-SE'):''
+    ]);
+  });
+  downloadCSV('shl-tips.csv', rows);
+};
+window.exportRanking = function(){
+  const rows = [['Placering','Namn','Poäng','Antal matcher','Exakta','Delvis rätt','Fel']];
+  ranking().forEach((r,i)=> rows.push([i+1, r.user.name, r.total, r.played, r.exact, r.correct, r.wrong]));
+  downloadCSV('shl-ranking.csv', rows);
+};
+window.exportLikeOriginal = function(){
+  if(typeof XLSX==='undefined'){ alert('Excel-motorn kunde inte laddas (ingen internetanslutning?). Testa igen.'); return; }
+  const rows = [];
+  rows.push(['HOCKEYTIPSET']);
+  rows.push([]);
+  const header = [null,'Hemma','Borta','Resultat',null,null];
+  const users = core.users||[];
+  users.forEach(u=>{ header.push(u.name,null,null,null); });
+  rows.push(header);
+  allRounds().forEach(r=>{
+    const ms = matchesInRound(r);
+    ms.forEach((m, i)=>{
+      const row = [ i===0 ? m.date : null, m.homeTeam, m.awayTeam,
+        isFinished(m)?m.homeScoreReg:null, isFinished(m)?m.awayScoreReg:null, null ];
+      users.forEach(u=>{
+        const p = getPrediction(u.id, m.id);
+        row.push(p?p.homeGoals:null, p?p.awayGoals:null, (p&&p.points!=null)?p.points:null, null);
+      });
+      rows.push(row);
+    });
+    rows.push([]); rows.push([]);
+  });
+  const ws = XLSX.utils.aoa_to_sheet(rows);
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, 'Matcher');
+  XLSX.writeFile(wb, 'hockeytipset-uppdaterad.xlsx');
+};
+window.exportResults = function(){
+  const rows = [['Omgång','Datum','Hemmalag','Bortalag','Resultat (ordinarie)','Slutresultat']];
+  core.matches.forEach(m=> rows.push([m.round, m.date, m.homeTeam, m.awayTeam,
+    isFinished(m)?(m.homeScoreReg+'–'+m.awayScoreReg):'',
+    (m.homeScoreFinal!=null)?(m.homeScoreFinal+'–'+m.awayScoreFinal):'']));
+  downloadCSV('shl-resultat.csv', rows);
+};
+
+// ---------- rendering ----------
+const root = document.getElementById('shl-root');
+
+function render(){
+  if(!loaded){ root.innerHTML = '<div style="padding:40px;color:var(--muted)">Laddar…</div>'; return; }
+  if(loadError){
+    root.innerHTML = `<div style="padding:40px;max-width:520px;margin:0 auto">
+      <h2 style="color:var(--accent)">Kunde inte ansluta till databasen</h2>
+      <p style="color:var(--muted)">Kontrollera att SUPABASE_URL och SUPABASE_ANON_KEY längst upp i filen är korrekt ifyllda,
+      och att du har kört SQL-filen (<code>supabase-setup-ny-kopia.sql</code>) i Supabase SQL Editor.</p>
+      <p style="color:var(--bad);font-family:monospace;font-size:13px">${loadError}</p>
+      <button class="bigbtn secondary" onclick="location.reload()">Försök igen</button>
+    </div>`;
+    return;
+  }
+  if(!me || !me.userId || !userById(me.userId)){ renderGate(); return; }
+  if(roundCursor==null) roundCursor = currentRound();
+  if(route==='hem' && !remoteRoundAhead()){ if(isNewRound()){ hemNewRound = currentRound(); markRoundSeen(); } }
+
+  const navItems = [
+    ['hem','🏠','Hem'], ['veckans','🏅','Veckans'],
+    ['andra','👥','Andras tips'], ['ranking','🏆','Topplistan'], ['statistik','📊','Statistik'],
+    ['admin','⚙️','Admin']
+  ];
+  const navHtml = (mobile) => navItems.map(([r,ic,lbl])=>
+    `<button class="navlink ${route===r?'active':''}" data-nav="${r}" onclick="window.__nav('${r}')"><span class="ic">${ic}${(r==='andra'&&hasNewOthers()) || (r==='hem'&&showHemStar()) || (r==='veckans'&&showWeekStar()) ?'<span class="nav-new" title="Nytt">★</span>':''}</span>${mobile?'':lbl}${mobile?`<span style="font-size:9px">${lbl}</span>`:''}</button>`
+  ).join('');
+
+  let content = '';
+  if(route==='hem') content = viewHem();
+  else if(route==='tippa') content = viewRoundPage(true);
+  else if(route==='omgangar') content = viewRoundPage(false);
+  else if(route==='veckans') content = viewVeckans();
+  else if(route==='minatips') content = viewMinaTips();
+  else if(route==='andra') content = viewAndra();
+  else if(route==='ranking') content = viewRanking();
+  else if(route==='statistik') content = viewStatistik();
+  else if(route==='admin') content = adminUnlocked ? viewAdmin() : viewAdminGate();
+
+  root.innerHTML = `
+    <div class="sidebar">
+      <div class="brand">${themeEmoji()} ${T('appName')}<small>${T('tagline')}</small></div>
+      ${navHtml(false)}
+    </div>
+    <div class="main">
+      <div class="topbar">
+        <div class="whoami">Inloggad som <b>${userById(me.userId).name}</b></div>
+        <button class="linkbtn" onclick="window.__switchUser()">Byt person</button>
+      </div>
+      ${content}
+    </div>
+    <div class="mobiletabs">${navHtml(true)}</div>
+  `;
+  maybeCelebrateSix();
+  const bs = document.getElementById('barsScroll'); if(bs) bs.scrollLeft = bs.scrollWidth;
+  try{ document.title = (core.settings.texts&&core.settings.texts.appName)||'SHL-Tippet'; }catch(e){}
+}
+
+// ---------- 6-poängare: firande (en gång per avslutad omgång) ----------
+function roundIsFinished(r){
+  const ms = matchesInRound(r);
+  return ms.length>0 && ms.every(isFinished);
+}
+function userSixesInRound(userId, r){
+  const ids = new Set(matchesInRound(r).map(m=>m.id));
+  return predictions.filter(p=>p.userId===userId && ids.has(p.matchId) && p.result==='exact' && p.points!=null);
+}
+function userTippedInRound(userId, r){
+  const ids = new Set(matchesInRound(r).map(m=>m.id));
+  return predictions.some(p=>p.userId===userId && ids.has(p.matchId));
+}
+function roundSixBanner(round, userId){
+  if(!roundIsFinished(round) || !userTippedInRound(userId, round)) return '';
+  const six = userSixesInRound(userId, round);
+  return six.length ? `<div class="banner ok">🎯 Du fick 6 poäng i den här omgången!</div>` : '';
+}
+function maybeCelebrateSix(){
+  if(!me || !me.userId || !core) return;
+  const finished = allRounds().filter(roundIsFinished);
+  if(!finished.length) return;
+  const key = 'shl_six_rounds_seen_'+me.userId;
+  let seen = [];
+  try{ seen = JSON.parse(localStorage.getItem(key)||'[]'); }catch(e){}
+  const unseen = finished.filter(r=>!seen.includes(r));
+  if(!unseen.length) return;
+  try{ localStorage.setItem(key, JSON.stringify(finished)); }catch(e){}
+  // fira den senaste avslutade omgången där just du fick en 6:a
+  for(let i=unseen.length-1;i>=0;i--){
+    const six = userSixesInRound(me.userId, unseen[i]);
+    if(six.length){ showSixCelebration(unseen[i], six); break; }
+  }
+}
+function showSixCelebration(round, sixes){
+  const old = document.getElementById('six-overlay'); if(old) old.remove();
+  // din egen sammanfattning av omgången
+  const ids = new Set(matchesInRound(round).map(m=>m.id));
+  const mine = predictions.filter(p=>p.userId===me.userId && ids.has(p.matchId) && p.points!=null);
+  const roundPts = mine.reduce((a,p)=>a+p.points,0);
+  const n = sixes.length;
+  const title = n===1 ? '🎯 6 POÄNG!' : `🎯 ${n} × 6 POÄNG!`;
+  const toastBody = `
+    <div class="t1">${title}</div>
+    <div class="t-sum">Denna omgång fick du <b style="white-space:nowrap">${roundPts} poäng</b></div>
+    <div class="t-close">Tryck för att stänga</div>`;
+  const colors = ['#F2B705','#FF7A1A','#E8553B','#33C77B','#4FC3F7','#B388FF','#FFFFFF'];
+  const emojis = ['🎯','⭐','🏒','🎉'];
+  let pieces = '';
+  for(let i=0;i<70;i++){
+    const left = Math.random()*100, dur = 2.4 + Math.random()*2.2, delay = Math.random()*0.9;
+    if(i%9===0){
+      pieces += `<span class="confetti" style="left:${left}%;font-size:${18+Math.random()*14}px;animation-duration:${dur}s;animation-delay:${delay}s">${emojis[i%emojis.length]}</span>`;
+    } else {
+      const c = colors[i%colors.length], w = 6+Math.random()*7, h = 8+Math.random()*10;
+      pieces += `<span class="confetti" style="left:${left}%;width:${w}px;height:${h}px;background:${c};border-radius:${i%3===0?'50%':'2px'};animation-duration:${dur}s;animation-delay:${delay}s"></span>`;
+    }
+  }
+  const el = document.createElement('div');
+  el.id = 'six-overlay';
+  el.innerHTML = pieces + `<div class="six-toast" onclick="const o=document.getElementById('six-overlay'); if(o) o.remove();">${toastBody}</div>`;
+  document.body.appendChild(el);
+  setTimeout(()=>{ const e = document.getElementById('six-overlay'); if(e) e.remove(); }, 8500);
+}
+// ---------- Redigerbara texter (Admin → Texter) ----------
+const TEXT_DEFS = [
+  {key:'appName',     label:'Appens namn',                    def:'SHL-TIPSET'},
+  {key:'tagline',     label:'Undertext under namnet i menyn',  def:'Privat tippningsliga'},
+  {key:'gateQuestion',label:'Fråga på startsidan (välj namn)', def:'Vem tippar?'},
+  {key:'homeSub',     label:'Undertext på Hem',               def:'Här är läget i tippningsligan just nu.'},
+  {key:'weekSub',     label:'Undertext på Veckans',           def:'Utmärkelserna räknas om varje vecka, från måndag till söndag, utifrån de matcher som spelats och har resultat inlagda.'},
+  {key:'othersSub',   label:'Undertext på Andras tips',        def:'Här ser du direkt vad andra har tippat, för varje match de redan sparat sitt tips på.'}
+];
+function T(key){
+  const t = (core && core.settings && core.settings.texts) || {};
+  const v = t[key];
+  if(v!=null && String(v).trim()!=='') return escHtml(v);
+  const d = TEXT_DEFS.find(x=>x.key===key);
+  return d ? escHtml(d.def) : '';
+}
+function dayKeyOffset(n){ const d = new Date(); d.setHours(12,0,0,0); d.setDate(d.getDate()+n); return fmtKey(d); }
+function announceActive(t){
+  if(!t.announce || !String(t.announce).trim()) return false;
+  if(t.announceUntil) return fmtKey(new Date()) <= t.announceUntil;   // försvinner kl 00:00 efter sista dagen
+  return !!t.announceOn;   // äldre meddelanden utan slutdatum
+}
+function announcementBox(){
+  const t = (core.settings.texts)||{};
+  if(!announceActive(t)) return '';
+  return `<div class="card announce"><div class="an-label">📣 Meddelande</div><div class="an-text">${escHtml(t.announce).replace(/\n/g,'<br>')}</div></div>`;
+}
+function renderGate(){
+  const users = core.users||[];
+  root.innerHTML = `
+    <div class="gate">
+      <div class="puck"></div>
+      <h1>${themeDeco()[0]}${T('appName')}${themeDeco()[1]}</h1>
+      <div style="color:var(--muted);margin-top:-10px">${T('gateQuestion')}</div>
+      ${users.length ? `
+        <select id="gateSelect">
+          <option value="">Välj namn</option>
+          ${users.map(u=>`<option value="${u.id}">${u.name}</option>`).join('')}
+        </select>
+        <button class="bigbtn" style="width:280px;max-width:80vw" onclick="window.__pickUser()">Fortsätt</button>
+      ` : `<div class="banner info" style="max-width:340px;text-align:left">👋 Välkommen! Lägg till deltagarna för att komma igång – ett namn per rad.</div>
+           <textarea id="gate_names" rows="6" placeholder="Anna&#10;Erik&#10;Maria" style="width:300px;max-width:84vw;background:var(--surface);border:1px solid var(--border);color:var(--text);border-radius:10px;padding:12px;font-size:15px;font-family:inherit"></textarea>
+           <input id="gate_code" type="password" placeholder="Adminkod">
+           <button class="bigbtn" style="width:300px;max-width:84vw" onclick="window.__gateAddUsers()">Lägg till deltagare</button>`}
+    </div>
+  `;
+}
+window.__pickUser = async function(){
+  const sel = document.getElementById('gateSelect');
+  if(!sel || !sel.value) return;
+  window.__drafts = {};
+  me = { userId: sel.value };
+  await saveMe();
+  render();
+};
+window.__gateAddUsers = async function(){
+  const code = (document.getElementById('gate_code')||{}).value;
+  if(code!==ADMIN_CODE){ alert('Fel adminkod.'); return; }
+  const names = (document.getElementById('gate_names').value||'').split('\n').map(x=>x.trim()).filter(Boolean);
+  if(!names.length){ alert('Skriv minst ett namn.'); return; }
+  const rows = names.map(n=>({id:uid('u'), name:n}));
+  const { error } = await sb.from('participants').insert(rows);
+  if(error){ alert('Kunde inte spara deltagarna: '+error.message); return; }
+  core.users.push(...rows.map(fromDbUser));
+  core.users.sort((a,b)=>a.name.localeCompare(b.name,'sv'));
+  adminUnlocked = true; try{ sessionStorage.setItem('shl_admin_ok','1'); }catch(e){}
+  render();
+};
+window.__goAdminNoUser = async function(){
+  // allow entering admin without a personal identity selected yet
+  const pseudo = {id:'__admin__', name:'Admin'};
+  if(!core.users.find(u=>u.id==='__admin__')){
+    const { error } = await sb.from('participants').insert(pseudo);
+    if(error){ console.error(error); alert('Kunde inte skapa admin-användare: '+error.message); return; }
+    core.users.push(pseudo);
+  }
+  me = { userId: '__admin__' };
+  await saveMe();
+  route='admin'; render();
+};
+window.__switchUser = async function(){ me=null; hemNewRound=null; window.__drafts = {}; localStorage.removeItem('shl_me'); render(); };
+// ---------- ★ Ny omgång ----------
+let remoteCurrentRound = null;   // från bakgrundskollen
+let hemNewRound = null;          // omgången som visas som "ny" på Hem just nu
+function seenRoundKey(){ return 'shl_seen_round_'+(me&&me.userId); }
+function getSeenRound(){
+  let v = null;
+  try{ v = localStorage.getItem(seenRoundKey()); }catch(e){}
+  if(v===null){ const r = currentRound(); try{ localStorage.setItem(seenRoundKey(), String(r)); }catch(e){} return r; }
+  return Number(v);
+}
+function markRoundSeen(){ try{ localStorage.setItem(seenRoundKey(), String(currentRound())); }catch(e){} }
+function remoteRoundAhead(){ return remoteCurrentRound!=null && remoteCurrentRound!==currentRound(); }
+function isNewRound(){ return !!(me && me.userId) && currentRound()!==getSeenRound(); }
+function showHemStar(){
+  if(remoteRoundAhead()) return remoteCurrentRound!==getSeenRound();
+  return route!=='hem' && isNewRound();
+}
+// ---------- ★ Ny vecka klar (Veckans) ----------
+let remoteLatestWeek = null;
+function seenWeekKey(){ return 'shl_seen_week_'+(me&&me.userId); }
+function localLatestWeek(){ const w = weeksWithResults(); return w.length ? w[w.length-1] : ''; }
+function latestWeek(){ const l = localLatestWeek(), r = remoteLatestWeek||''; return r>l ? r : l; }
+function getSeenWeek(){
+  let v = null;
+  try{ v = localStorage.getItem(seenWeekKey()); }catch(e){}
+  if(v===null){ const w = localLatestWeek(); try{ localStorage.setItem(seenWeekKey(), w); }catch(e){} return w; }
+  return v;
+}
+function showWeekStar(){ return !!(me && me.userId) && route!=='veckans' && latestWeek() > getSeenWeek(); }
+function markWeekSeen(){ try{ localStorage.setItem(seenWeekKey(), latestWeek()); }catch(e){} }
+// ---------- ★ Ny-notis: någon annan har sparat ett tips ----------
+let remoteOthersLatest = 0;
+let othersSeenBefore = null;   // tidpunkt då man senast tittade, gäller medan man är på fliken
+function seenKey(){ return 'shl_seen_others_'+(me&&me.userId); }
+function localOthersLatest(){
+  let mx = 0;
+  predictions.forEach(p=>{ if(me && p.userId!==me.userId && p.submittedAt && p.submittedAt>mx) mx = p.submittedAt; });
+  return mx;
+}
+function othersLatest(){ return Math.max(localOthersLatest(), remoteOthersLatest); }
+function getSeen(){
+  let v = null;
+  try{ v = localStorage.getItem(seenKey()); }catch(e){}
+  if(v===null){ // första gången: allt gammalt räknas som sett
+    const now = othersLatest();
+    try{ localStorage.setItem(seenKey(), String(now)); }catch(e){}
+    return now;
+  }
+  return Number(v)||0;
+}
+function hasNewOthers(){ return !!(me && me.userId) && othersLatest() > getSeen(); }
+function markOthersSeen(){ try{ localStorage.setItem(seenKey(), String(othersLatest())); }catch(e){} }
+function refreshNavBadge(){
+  setNavStar('andra', hasNewOthers());
+  setNavStar('hem', showHemStar());
+  setNavStar('veckans', showWeekStar());
+}
+function setNavStar(navKey, show){
+  document.querySelectorAll('[data-nav="'+navKey+'"] .ic').forEach(ic=>{
+    const b = ic.querySelector('.nav-new');
+    if(show && !b){ const sp = document.createElement('span'); sp.className='nav-new'; sp.title='Nytt'; sp.textContent='★'; ic.appendChild(sp); }
+    if(!show && b) b.remove();
+  });
+}
+async function openOthersTab(){
+  route = 'andra';
+  if(remoteOthersLatest > localOthersLatest()){
+    const { data, error } = await fetchAll('predictions', ['id']);
+    if(!error && data) predictions = data.map(fromDbPrediction);
+  }
+  othersSeenBefore = getSeen();
+  // hoppa till omgången med det senaste nya tipset, så att stjärnorna syns direkt
+  let newest = null;
+  predictions.forEach(p=>{ if(me && p.userId!==me.userId && p.submittedAt>othersSeenBefore && (!newest || p.submittedAt>newest.submittedAt)) newest = p; });
+  if(newest) andraRoundCursor = newest.round;
+  markOthersSeen();
+  render();
+}
+// kolla efter nya tips från andra en gång i minuten (bara när appen är öppen)
+setInterval(async ()=>{
+  if(document.hidden || !me || !me.userId || !loaded || loadError) return;
+  try{
+    const { data, error } = await sb.from('predictions').select('submitted_at').neq('user_id', me.userId)
+      .order('submitted_at', {ascending:false}).limit(1);
+    if(error || !data || !data.length) return;
+    const ts = new Date(data[0].submitted_at).getTime();
+    if(ts > remoteOthersLatest){ remoteOthersLatest = ts; refreshNavBadge(); }
+  }catch(e){}
+  try{
+    const { data: ms, error: e2 } = await sb.from('matches').select('round,match_date,home_score_reg,away_score_reg');
+    if(e2 || !ms || !ms.length) return;
+    const rounds = [...new Set(ms.map(m=>m.round))].sort((a,b)=>a-b);
+    let cur = rounds[rounds.length-1];
+    for(const r of rounds){ if(ms.some(m=>m.round===r && (m.home_score_reg==null || m.away_score_reg==null))){ cur = r; break; } }
+    if(cur!==remoteCurrentRound){ remoteCurrentRound = cur; refreshNavBadge(); }
+    const byWeek = {};
+    ms.forEach(m=>{ const k = weekStartKey(m.match_date); (byWeek[k] = byWeek[k] || []).push(m); });
+    const done = Object.keys(byWeek).filter(k=>byWeek[k].every(m=>m.home_score_reg!=null && m.away_score_reg!=null)).sort();
+    const lw = done.length ? done[done.length-1] : null;
+    if(lw && lw!==remoteLatestWeek){ remoteLatestWeek = lw; refreshNavBadge(); }
+  }catch(e){}
+}, 60000);
+window.__nav = function(r){ if(r!=='andra') othersSeenBefore=null; if(r!=='hem') hemNewRound=null; if(r==='veckans'){ route='veckans'; weekCursor=null; const go=()=>{ markWeekSeen(); render(); }; if(remoteLatestWeek && remoteLatestWeek>localLatestWeek()){ loadAll().then(go); } else go(); return; } if(r==='hem' && remoteRoundAhead()){ route='hem'; homeRoundCursor=null; loadAll().then(()=>{ remoteCurrentRound=null; homeRoundCursor=currentRound(); render(); }); return; } route=r; if(r==='tippa') roundCursor=currentRound(); if(r==='hem') homeRoundCursor=currentRound(); if(r==='veckans') weekCursor=null; if(r==='andra'){ andraRoundCursor=currentRound(); openOthersTab(); return; } render(); };
+
+function pill(m){
+  if(isFinished(m)) return `<span class="pill done">Färdigspelad</span>`;
+  if(isLocked(m)) return `<span class="pill closed">🔒 Tippning stängd</span>`;
+  return `<span class="pill open">🟢 Tippning öppen</span>`;
+}
+
+// ---------- lagloggor ----------
+// Lägg bildfiler i mappen logos/ bredvid index.html, t.ex. logos/farjestad.png (eller .svg).
+// Saknas en bild visas en rund bricka med lagets initialer istället.
+const logoState = {}; // slug -> 'png' | 'svg' | 'none'
+function teamSlug(name){
+  return String(name).toLowerCase().replace(/å/g,'a').replace(/ä/g,'a').replace(/ö/g,'o').replace(/[^a-z0-9]/g,'');
+}
+function teamInitials(name){
+  return String(name).replace(/[^A-Za-zÅÄÖåäö0-9]/g,'').slice(0,2).toUpperCase();
+}
+function teamLogo(name){
+  const slug = teamSlug(name), ini = teamInitials(name), st = logoState[slug];
+  if(st==='none') return `<span class="tlogo tinit">${ini}</span>`;
+  const ext = st==='svg' ? 'svg' : 'png';
+  return `<img class="tlogo" alt="" src="logos/${slug}.${ext}" data-slug="${slug}" data-ini="${ini}" onerror="window.__logoErr(this)">`;
+}
+window.__logoErr = function(img){
+  const slug = img.dataset.slug;
+  if(logoState[slug]===undefined && img.src.endsWith('.png')){ logoState[slug]='svg'; img.src='logos/'+slug+'.svg'; return; }
+  logoState[slug] = 'none';
+  const sp = document.createElement('span');
+  sp.className = 'tlogo tinit'; sp.textContent = img.dataset.ini;
+  img.replaceWith(sp);
+};
+function teamScoreRow(homeTeam, awayTeam, homeVal, awayVal, editable, mid){
+  const h = editable
+    ? `<input type="number" min="0" max="30" placeholder="0" value="${homeVal===null||homeVal===undefined?'':homeVal}" oninput="window.__setScore('${mid}','home',this.value)">`
+    : `<span class="scorenum">${(homeVal===null||homeVal===undefined)?'–':homeVal}</span>`;
+  const a = editable
+    ? `<input type="number" min="0" max="30" placeholder="0" value="${awayVal===null||awayVal===undefined?'':awayVal}" oninput="window.__setScore('${mid}','away',this.value)">`
+    : `<span class="scorenum">${(awayVal===null||awayVal===undefined)?'–':awayVal}</span>`;
+  return `<div class="teamscoreline">
+    <span class="teamname tn-home">${teamLogo(homeTeam)}<span>${homeTeam}</span></span>
+    <div class="scorepair">${h}<span class="dash">–</span>${a}</div>
+    <span class="teamname tn-away">${teamLogo(awayTeam)}<span>${awayTeam}</span></span>
+  </div>`;
+}
+function matchBlock(m, userId){
+  const locked = isLocked(m);
+  const finished = isFinished(m);
+  const existing = getPrediction(userId, m.id);
+  const adminFrozen = !!(existing && existing.locked);
+  const dt = matchDateTime(m);
+  const dateLbl = dt.toLocaleDateString('sv-SE',{weekday:'short', day:'numeric', month:'short'}) + (m.time?' kl '+m.time:'');
+
+  let body = '';
+  let fillClass = '';
+  if(finished){
+    const p = existing;
+    body = `
+      ${teamScoreRow(m.homeTeam, m.awayTeam, m.homeScoreReg, m.awayScoreReg, false)}
+      ${m.wentToOT?`<div class="meta" style="text-align:center;margin-top:4px">Efter förl./straffar: ${m.homeScoreFinal}–${m.awayScoreFinal}</div>`:''}
+      ${p ? `<div class="resultrow">
+        <span class="lbl">Mitt tips: <b>${p.homeGoals}–${p.awayGoals}</b> (${p.pick})</span>
+        ${p.result==='exact' && p.points!=null ? `<span class="sixbadge">🎯 +${p.points} · EXAKT!</span>` : `<span class="pts ${p.result}">${p.points==null?'–':(p.result==='partial'?'✅ +':'')+p.points+' poäng'}</span>`}
+      </div>` : `<div class="resultrow"><span class="lbl">Du tippade inte denna match.</span></div>`}`;
+    if(p && p.result==='exact' && p.points!=null) fillClass = 'six-hit';
+  } else if(locked){
+    body = `
+      ${teamScoreRow(m.homeTeam, m.awayTeam, existing?existing.homeGoals:null, existing?existing.awayGoals:null, false)}
+      ${existing ? `<div class="resultrow"><span class="lbl">🔒 Ditt tips (stängt) — (${existing.pick})</span></div>`
+                  : `<div class="banner warn" style="margin:10px 0 0 0">Tippning stängd – matchen har startat.</div>`}`;
+    fillClass = existing ? 'tip-filled' : 'tip-empty';
+  } else if(adminFrozen){
+    body = `
+      ${teamScoreRow(m.homeTeam, m.awayTeam, existing.homeGoals, existing.awayGoals, false)}
+      <div class="resultrow">
+        <span class="lbl">🔒 Adminlåst (${existing.pick})</span>
+        <span class="chip">Kontakta admin om det ska ändras</span>
+      </div>`;
+    fillClass = 'tip-filled';
+  } else {
+    const draft = window.__drafts[m.id] || {pick:existing?existing.pick:null, home:existing?existing.homeGoals:'', away:existing?existing.awayGoals:''};
+    window.__drafts[m.id] = draft;
+    const filled = draft.home!=='' && draft.home!=null && draft.away!=='' && draft.away!=null;
+    fillClass = filled ? 'tip-filled' : 'tip-empty';
+    const st = window.__matchSaveStatus[m.id];
+    body = `
+      ${teamScoreRow(m.homeTeam, m.awayTeam, draft.home, draft.away, true, m.id)}
+      <div id="tipst_${m.id}">${tipStatusHtml(m.id)}</div>`;
+  }
+
+  return `
+    <div class="match ${fillClass}" data-match="${m.id}">
+      <div class="mrow">
+        <div class="meta">${dateLbl}</div>
+        ${pill(m)}
+      </div>
+      ${body}
+    </div>`;
+}
+window.__drafts = {};
+function tipStatusHtml(mid){
+  const st = window.__matchSaveStatus[mid];
+  const existing = me ? getPrediction(me.userId, mid) : null;
+  const d = window.__drafts[mid];
+  const box = (txt, color)=>`<div class="chip" style="margin-top:8px;display:block;text-align:center${color?';color:'+color:''}">${txt}</div>`;
+  if(st==='saving') return box('💾 Sparar…');
+  if(st==='error') return box('⚠️ Kunde inte spara – kontrollera nätet och ändra en siffra för att försöka igen', 'var(--bad)');
+  if(st==='locked') return box('🔒 Spelstoppet har passerat – tipset kunde inte sparas', 'var(--bad)');
+  if(d && (d.home==='' || d.away==='') && (d.home!=='' || d.away!=='')) return box('✏️ Fyll i båda rutorna så sparas tipset');
+  if(existing) return box(`✅ Sparat: ${existing.homeGoals}–${existing.awayGoals} (${new Date(existing.submittedAt).toLocaleString('sv-SE',{hour:'2-digit',minute:'2-digit',day:'numeric',month:'short'})})`);
+  return '';
+}
+// uppdatera bara den aktuella matchen, utan att rita om hela sidan (då tappar man inte fokus när man skriver)
+function refreshTipUI(mid){
+  const card = document.querySelector(`.match[data-match="${mid}"]`);
+  const d = window.__drafts[mid];
+  if(card && d){
+    const filled = d.home!=='' && d.home!=null && d.away!=='' && d.away!=null;
+    card.classList.toggle('tip-filled', filled);
+    card.classList.toggle('tip-empty', !filled);
+  }
+  const st = document.getElementById('tipst_'+mid); if(st) st.innerHTML = tipStatusHtml(mid);
+  const m = core.matches.find(x=>x.id===mid);
+  if(m){ const b = document.getElementById('rsb_'+m.round); if(b) b.innerHTML = roundStatusBanner(m.round, matchesInRound(m.round)); }
+}
+window.__setScore = function(mid, side, val){
+  window.__drafts[mid] = window.__drafts[mid]||{pick:null,home:'',away:''};
+  window.__drafts[mid][side] = val;
+  // auto-derive 1/X/2 from scoreline once both are filled
+  const d = window.__drafts[mid];
+  if(d.home!=='' && d.away!==''){
+    const h=+d.home, a=+d.away;
+    d.pick = h>a?'1':h<a?'2':'X';
+  } else {
+    d.pick = null;
+  }
+  const m = core.matches.find(x=>x.id===mid);
+  if(m) maybeAutoSaveMatch(mid);
+  refreshTipUI(mid);
+};
+
+// ---------- Veckans utmärkelser ----------
+function fmtKey(d){ return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
+function weekStartKey(dateStr){
+  const d = new Date(dateStr+'T00:00:00');
+  d.setDate(d.getDate() - ((d.getDay()+6)%7));
+  return fmtKey(d);
+}
+function weekEndKey(startKey){
+  const d = new Date(startKey+'T00:00:00'); d.setDate(d.getDate()+6); return fmtKey(d);
+}
+function isoWeekNumber(startKey){
+  const [y,mo,da] = startKey.split('-').map(Number);
+  const thu = new Date(Date.UTC(y,mo-1,da+3)); // Thursday of that ISO week
+  const jan1 = Date.UTC(thu.getUTCFullYear(),0,1);
+  const dayOfYear = Math.floor((thu.getTime()-jan1)/86400000)+1;
+  return Math.floor((dayOfYear-1)/7)+1;
+}
+function weekRangeLabel(startKey){
+  const a = new Date(startKey+'T00:00:00'), b = new Date(weekEndKey(startKey)+'T00:00:00');
+  const f = d=>d.toLocaleDateString('sv-SE',{day:'numeric',month:'short'});
+  return f(a)+' – '+f(b);
+}
+function weekIsComplete(startKey){
+  const end = weekEndKey(startKey);
+  const ms = core.matches.filter(m=>m.date>=startKey && m.date<=end);
+  return ms.length>0 && ms.every(isFinished);
+}
+function weeksWithResults(){
+  // bara veckor där alla omgångar är spelade och rättade
+  const set = new Set();
+  core.matches.forEach(m=>{ const k = weekStartKey(m.date); if(weekIsComplete(k)) set.add(k); });
+  Object.keys(core.settings.weekOverrides||{}).forEach(k=>{ if(weekIsComplete(k)) set.add(k); });
+  return [...set].sort();
+}
+function standingsThrough(predicate){
+  // predicate(match) -> include? Returns [{user,total,exact,place}]
+  const byMatch = {}; core.matches.forEach(m=>byMatch[m.id]=m);
+  const rows = (core.users||[]).map(u=>{ const a = rankAdj(u.id); return {user:u,total:a.pts,exact:a.exact}; });
+  const idx = {}; rows.forEach(r=>idx[r.user.id]=r);
+  predictions.forEach(p=>{
+    const m = byMatch[p.matchId]; const r = idx[p.userId];
+    if(!m || !r || p.points==null || !predicate(m)) return;
+    r.total += p.points; if(p.result==='exact') r.exact++;
+  });
+  rows.forEach(r=>{ r.place = 1 + rows.filter(o=>o.total>r.total || (o.total===r.total && o.exact>r.exact)).length; });
+  return rows;
+}
+function namesOf(list){ return list.map(x=>x.user.name).join(' & '); }
+function computeWeekAwards(startKey){
+  const endKey = weekEndKey(startKey);
+  const inWeek = m => m.date>=startKey && m.date<=endKey;
+  const byMatch = {}; core.matches.forEach(m=>byMatch[m.id]=m);
+  const users = core.users||[];
+  const wk = users.map(u=>({user:u, pts:0, sixes:0}));
+  const idx = {}; wk.forEach(r=>idx[r.user.id]=r);
+  predictions.forEach(p=>{
+    const m = byMatch[p.matchId]; const r = idx[p.userId];
+    if(!m || !r || p.points==null || !inWeek(m)) return;
+    r.pts += p.points; if(p.result==='exact') r.sixes++;
+  });
+  const maxPts = Math.max(0,...wk.map(r=>r.pts)), minPts = Math.min(...wk.map(r=>r.pts));
+  const winners = maxPts>0 ? wk.filter(r=>r.pts===maxPts) : [];
+  const losers = (wk.length>1 && minPts<maxPts) ? wk.filter(r=>r.pts===minPts) : [];
+  const maxSix = Math.max(0,...wk.map(r=>r.sixes));
+  const sixers = maxSix>0 ? wk.filter(r=>r.sixes===maxSix) : [];
+  // placement movement
+  const hasPrev = core.matches.some(m=>isFinished(m) && m.date<startKey);
+  let climbers=[], fallers=[], maxClimb=0, maxFall=0;
+  if(hasPrev){
+    const before = standingsThrough(m=>m.date<startKey);
+    const after = standingsThrough(m=>m.date<=endKey);
+    const move = users.map(u=>{
+      const b = before.find(r=>r.user.id===u.id), a = after.find(r=>r.user.id===u.id);
+      return {user:u, delta: b.place - a.place}; // positive = climbed
+    });
+    maxClimb = Math.max(0,...move.map(x=>x.delta));
+    maxFall = Math.max(0,...move.map(x=>-x.delta));
+    if(maxClimb>0) climbers = move.filter(x=>x.delta===maxClimb);
+    if(maxFall>0) fallers = move.filter(x=>-x.delta===maxFall);
+  }
+  // skräll: matcher i veckan med resultat där minst två har tippat
+  let skrall = null;
+  core.matches.filter(m=>inWeek(m) && isFinished(m)).forEach(m=>{
+    const res = actualResult(m);
+    const tips = predictions.filter(p=>p.matchId===m.id && idx[p.userId]);
+    if(tips.length < 2) return;
+    const right = tips.filter(p=>p.pick===res);
+    const share = right.length / tips.length;
+    if(!skrall || share < skrall.share || (share===skrall.share && right.length < skrall.right.length)){
+      skrall = {m, share, right: right.map(p=>idx[p.userId]), total: tips.length};
+    }
+  });
+  return {winners,maxPts,losers,minPts,sixers,maxSix,hasPrev,climbers,maxClimb,fallers,maxFall,skrall};
+}
+function weekBox(cls, emoji, title, names, detail){
+  return `<div class="weekbox ${cls}">
+    <div class="wb-emoji">${emoji}</div>
+    <div class="wb-title">${title}</div>
+    <div class="wb-name">${names || '–'}</div>
+    <div class="wb-detail">${detail||''}</div>
+  </div>`;
+}
+function escHtml(t){ return String(t==null?'':t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+function matchShort(m){ return `${m.homeTeam}–${m.awayTeam} ${m.homeScoreReg}–${m.awayScoreReg}`; }
+function skrallName(sk){ return sk ? matchShort(sk.m) : ''; }
+function skrallDetail(sk){
+  if(!sk) return 'Inga matcher med tips ännu';
+  if(!sk.right.length) return `Ingen av ${sk.total} hade rätt vinnare`;
+  if(sk.right.length===1) return `Bara ${sk.right[0].user.name} hade rätt`;
+  if(sk.right.length<=3) return `Bara ${namesOf(sk.right)} hade rätt`;
+  return `${sk.right.length} av ${sk.total} hade rätt vinnare`;
+}
+function weekBoxDefs(a){
+  const noMore = !a.hasPrev;
+  return [
+    {key:'win',  cls:'win',  emoji:wbEmoji('win','🏆'), title:'Veckans vinnare',    names:namesOf(a.winners),  detail:a.winners.length?a.maxPts+' poäng':'Inga poäng ännu'},
+    {key:'lose', cls:'lose', emoji:wbEmoji('lose','😬'), title:'Veckans förlorare',  names:namesOf(a.losers),   detail:a.losers.length?a.minPts+' poäng':'Inget att visa'},
+    {key:'climb',cls:'climb',emoji:wbEmoji('climb','🚀'), title:'Veckans klättrare',  names:namesOf(a.climbers), detail:noMore?'Visas från vecka två':(a.climbers.length?'+'+a.maxClimb+' placeringar':'Ingen klättrade')},
+    {key:'fall', cls:'fall', emoji:wbEmoji('fall','📉'), title:'Veckans tapp',       names:namesOf(a.fallers),  detail:noMore?'Visas från vecka två':(a.fallers.length?'−'+a.maxFall+' placeringar':'Ingen tappade')},
+    {key:'six',  cls:'six',  emoji:wbEmoji('six','🎯'), title:'Veckans 6-poängare', names:namesOf(a.sixers),   detail:a.sixers.length?a.maxSix+' st exakta':'Ingen exakt rätt'},
+    {key:'skrall',cls:'skrall',emoji:wbEmoji('skrall','💥'), title:'Veckans skräll', names:skrallName(a.skrall), detail:skrallDetail(a.skrall)}
+  ];
+}
+function weekOverride(weekKey, key){
+  const o = ((core.settings.weekOverrides||{})[weekKey]||{})[key];
+  return (o && o.name && String(o.name).trim()) ? o : null;
+}
+function viewWeekAwards(){
+  const weeks = weeksWithResults();
+  if(!weeks.length){
+    return `<div class="card" style="margin-bottom:22px"><div class="banner info" style="margin:0">🏆 Veckans utmärkelser dyker upp här när veckans alla omgångar är spelade och resultaten inlagda.</div></div>`;
+  }
+  if(weekCursor==null || !weeks.includes(weekCursor)) weekCursor = weeks[weeks.length-1];
+  const i = weeks.indexOf(weekCursor);
+  const a = computeWeekAwards(weekCursor);
+  return `
+    <div class="weekhead">
+      <button class="iconbtn" ${i<=0?'disabled':''} onclick="window.__weekStep(-1)">←</button>
+      <div class="wtitle">🏆 Vecka ${isoWeekNumber(weekCursor)} <span style="color:var(--muted);font-weight:400;font-size:13px">· ${weekRangeLabel(weekCursor)}</span></div>
+      <button class="iconbtn" ${i>=weeks.length-1?'disabled':''} onclick="window.__weekStep(1)">→</button>
+    </div>
+    <div class="weekgrid">
+      ${weekBoxDefs(a).map(d=>{ const o = weekOverride(weekCursor, d.key); return o ? weekBox(d.cls,d.emoji,d.title,escHtml(o.name),escHtml(o.detail||'')) : weekBox(d.cls,d.emoji,d.title,d.names,d.detail); }).join('')}
+    </div>`;
+}
+window.__weekStep = function(d){
+  const weeks = weeksWithResults();
+  const i = weeks.indexOf(weekCursor);
+  weekCursor = weeks[Math.min(weeks.length-1, Math.max(0, i+d))];
+  render();
+};
+function viewVeckans(){
+  return `
+    <div class="pagehead">🏅 Veckans</div>
+    <div class="subhead">${T('weekSub')}</div>
+    ${viewWeekAwards()}
+  `;
+}
+// ---------- Nedräkning till nästa spelstopp ----------
+function nextDeadlineInfo(userId){
+  // räknar alltid mot den aktuella omgången, dvs. första omgången som inte är rättad
+  const round = currentRound();
+  const ms = matchesInRound(round);
+  if(!ms.length || ms.every(isFinished)) return null;   // säsongen klar
+  const open = ms.filter(m=>!isLocked(m));
+  const untipped = open.filter(m=>!getPrediction(userId, m.id));
+  // spelstopp gäller per match: nedräkningen går mot nästa match som ännu inte startat
+  const times = (open.length?open:ms).map(m=>matchDateTime(m).getTime());
+  const first = open.length ? Math.min(...times) : Math.max(...times);
+  return { deadline: new Date(first), matches: ms, untipped, round, started: open.length===0 };
+}
+function deadlineDayLabel(d){
+  const today = new Date(); today.setHours(0,0,0,0);
+  const day = new Date(d); day.setHours(0,0,0,0);
+  const diff = Math.round((day-today)/86400000);
+  if(diff===0) return 'idag';
+  if(diff===1) return 'imorgon';
+  return d.toLocaleDateString('sv-SE',{weekday:'long', day:'numeric', month:'short'});
+}
+function formatCountdown(ms){
+  if(ms<=0) return '00:00:00';
+  const sec = Math.floor(ms/1000), d = Math.floor(sec/86400), h = Math.floor(sec%86400/3600), m = Math.floor(sec%3600/60), s2 = sec%60;
+  if(d>=1) return `${d} d ${h} h ${m} min`;
+  return [h,m,s2].map(v=>String(v).padStart(2,'0')).join(':');
+}
+function hhmm(d){ return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0'); }
+function deadlineBanner(userId){
+  const info = nextDeadlineInfo(userId);
+  if(!info) return '';
+  if(info.started){
+    return `<div class="card cd-card cd-live">
+      <div class="cd-label">🏒 Matcherna har startat</div>
+      <div class="cd-time cd-live-txt">Pågår</div>
+      <div class="cd-sub">${roundDateLabel(info.round)} · senaste spelstopp kl ${hhmm(info.deadline)}</div>
+      <div class="cd-status">Nedräkningen fortsätter när resultaten är inlagda.</div>
+    </div>`;
+  }
+  const left = info.deadline.getTime() - Date.now();
+  const n = info.untipped.length;
+  const urgent = n>0 && left < 3*3600000;
+  const cls = n===0 ? 'cd-ok' : (urgent ? 'cd-urgent' : 'cd-warn');
+  const first = info.untipped[0] || info.matches[0];
+  return `<div class="card cd-card ${cls}">
+    <div class="cd-label">⏰ Nästa spelstopp om</div>
+    <div class="cd-time" id="dl-countdown" data-deadline="${info.deadline.getTime()}">${formatCountdown(left)}</div>
+    <div class="cd-sub">${roundDateLabel(info.round)} spelstopp kl ${hhmm(info.deadline)}</div>
+    ${n>0
+      ? `<div class="cd-status">Du har <b>${n} otippad${n===1?'':'e'} match${n===1?'':'er'}</b> i omgången</div>
+         <button class="smallbtn" style="margin-top:10px" onclick="window.__goTip(${first.round}, '${first.id}')">Tippa nu →</button>`
+      : `<div class="cd-status">✅ Allt är tippat inför omgången</div>`}
+  </div>`;
+}
+window.__goTip = function(round, mid){
+  homeRoundCursor = round;
+  route = 'hem';
+  render();
+  const el = document.querySelector(`.match[data-match="${mid}"]`);
+  if(el){
+    el.scrollIntoView({behavior:'smooth', block:'center'});
+    const inp = el.querySelector('input'); if(inp) setTimeout(()=>inp.focus({preventScroll:true}), 400);
+  }
+};
+// uppdatera nedräkningen varje sekund utan att rita om sidan (så att man inte tappar fokus när man skriver)
+setInterval(()=>{
+  const el = document.getElementById('dl-countdown');
+  if(!el) return;
+  const left = Number(el.dataset.deadline) - Date.now();
+  if(left <= 0){
+    const a = document.activeElement;
+    if(!a || a.tagName!=='INPUT') render();   // spelstoppet har passerat: lås matcherna och visa "Pågår"
+    return;
+  }
+  el.textContent = formatCountdown(left);
+}, 1000);
+function viewHem(){
+  const u = userById(me.userId);
+  const st = userStats(u.id);
+  const rounds = allRounds();
+  if(homeRoundCursor==null) homeRoundCursor = currentRound();
+  const round = homeRoundCursor;
+  const idx = rounds.indexOf(round);
+  const isCur = round===currentRound();
+  const ms = matchesInRound(round);
+  return `
+    <div class="pagehead">Hej ${u.name}!</div>
+    <div class="subhead">${T('homeSub')}</div>
+    ${announcementBox()}
+    ${deadlineBanner(u.id)}
+    <div class="statgrid">
+      <div class="statbox"><div class="num">${myPlacement(u.id)}</div><div class="lbl">Placering</div></div>
+      <div class="statbox"><div class="num">${st.total}</div><div class="lbl">Poäng</div></div>
+      <div class="statbox"><div class="num">${st.played}</div><div class="lbl">Tippade matcher</div></div>
+    </div>
+    <div class="roundnav">
+      <button class="iconbtn" ${idx<=0?'disabled':''} onclick="window.__homeRoundStep(-1)">← Föregående</button>
+      <div class="rtitle">${isCur?'🔥 ':''}${roundDateLabel(round)}${isCur?' (aktuell)':''}${hemNewRound===round?' <span class="new-chip">★ Ny omgång</span>':''}</div>
+      <button class="iconbtn" ${idx>=rounds.length-1?'disabled':''} onclick="window.__homeRoundStep(1)">Nästa →</button>
+    </div>
+    <div class="card">
+      <div class="subhead" style="margin-top:-4px">${ms.length ? '🔒 Spelstopp '+deadlineDayLabel(matchDateTime(ms[0]))+' kl '+hhmm(matchDateTime(ms[0]))+' · varje match stänger när den startar · sparas automatiskt' : ''}</div>
+      ${ms.length? ms.map(m=>matchBlock(m, u.id)).join('') : '<div class="banner info">Inga matcher inlagda i den här omgången ännu.</div>'}
+      <div id="rsb_${round}">${ms.length && ms.some(m=>!isLocked(m)) ? roundStatusBanner(round, ms) : ''}</div>
+      ${ms.length ? roundSixBanner(round, u.id) : ''}
+    </div>
+  `;
+}
+window.__homeRoundStep = function(d){
+  const rounds = allRounds();
+  const idx = rounds.indexOf(homeRoundCursor);
+  const ni = Math.min(rounds.length-1, Math.max(0, idx+d));
+  homeRoundCursor = rounds[ni];
+  render();
+};
+
+function viewRoundPage(jumpToCurrent){
+  const rounds = allRounds();
+  const round = roundCursor!=null?roundCursor:currentRound();
+  const idx = rounds.indexOf(round);
+  const ms = matchesInRound(round);
+  const u = userById(me.userId);
+  const isCur = round===currentRound();
+  const hasOpen = ms.some(m=>!isLocked(m));
+
+  return `
+    <div class="pagehead">🎯 Tippa</div>
+    <div class="subhead">Skriv in resultatet för varje match — sparas automatiskt när en hel omgång är ifylld.</div>
+    <div class="roundnav">
+      <button class="iconbtn" ${idx<=0?'disabled':''} onclick="window.__roundStep(-1)">← Föregående</button>
+      <div class="rtitle">${roundDateLabel(round)}${isCur?' (aktuell)':''}</div>
+      <button class="iconbtn" ${idx>=rounds.length-1?'disabled':''} onclick="window.__roundStep(1)">Nästa →</button>
+      <select class="roundsel" onchange="window.__roundJump(this.value)">
+        ${rounds.map(r=>`<option value="${r}" ${r===round?'selected':''}>${roundDateLabel(r)}</option>`).join('')}
+      </select>
+    </div>
+    <div class="card">
+      ${ms.length? ms.map(m=>matchBlock(m, u.id)).join('') : '<div class="banner info">Inga matcher i den här omgången.</div>'}
+      <div id="rsb_${round}">${ms.length && hasOpen ? roundStatusBanner(round, ms) : ''}</div>
+    </div>
+  `;
+}
+window.__roundStep = function(d){
+  const rounds = allRounds();
+  const idx = rounds.indexOf(roundCursor);
+  const ni = Math.min(rounds.length-1, Math.max(0, idx+d));
+  roundCursor = rounds[ni];
+  render();
+};
+window.__roundJump = function(v){ roundCursor = +v; render(); };
+
+function editableMatchesForRound(round, userId){
+  return matchesInRound(round).filter(m=>!isLocked(m) && !(getPrediction(userId,m.id)&&getPrediction(userId,m.id).locked));
+}
+window.__matchSaveStatus = {}; // matchId -> 'saving' | 'saved' | 'error'
+window.__matchSaveTimers = {};
+function maybeAutoSaveMatch(mid){
+  const d = window.__drafts[mid];
+  if(!d || d.home==='' || d.home==null || d.away==='' || d.away==null){ clearTimeout(window.__matchSaveTimers[mid]); if(window.__matchSaveStatus[mid]==='saving') window.__matchSaveStatus[mid]=null; return; } // wait until this match is fully filled
+  clearTimeout(window.__matchSaveTimers[mid]);
+  window.__matchSaveStatus[mid] = 'saving';
+  window.__matchSaveTimers[mid] = setTimeout(()=>doSaveMatch(mid), 500);
+}
+async function doSaveMatch(mid){
+  const u = userById(me.userId);
+  const m = core.matches.find(x=>x.id===mid);
+  if(!m) return;
+  if(isLocked(m)){ window.__matchSaveStatus[mid] = 'locked'; refreshTipUI(mid); return; }
+  const d = window.__drafts[mid];
+  if(!d || d.home==='' || d.away===''){ window.__matchSaveStatus[mid] = null; refreshTipUI(mid); return; } // safety re-check
+  let existing = getPrediction(u.id, mid);
+  if(existing && existing.locked){ window.__matchSaveStatus[mid] = null; refreshTipUI(mid); return; } // admin-frozen, don't overwrite
+  const rec = {
+    id: existing?existing.id:uid('p'),
+    userId: u.id, matchId: mid, round: m.round,
+    pick: d.pick, homeGoals: +d.home, awayGoals: +d.away,
+    submittedAt: Date.now(), locked: existing?existing.locked:false, points: null, result: null
+  };
+  if(existing){ Object.assign(existing, rec); } else { predictions.push(rec); }
+  const { error } = await sb.from('predictions')
+    .upsert([toDbPrediction(rec)], { onConflict: 'user_id,match_id' });
+  window.__matchSaveStatus[mid] = error ? 'error' : 'saved';
+  if(error) console.error('Kunde inte spara tips', error);
+  refreshTipUI(mid);
+}
+function roundStatusBanner(round, ms){
+  const u = userById(me.userId);
+  const openMs = editableMatchesForRound(round, u.id);
+  if(!openMs.length) return '';
+  const filled = openMs.filter(m=>{
+    const d = window.__drafts[m.id];
+    return d && d.home!=='' && d.home!=null && d.away!=='' && d.away!=null;
+  }).length;
+  if(filled < openMs.length){
+    return `<div class="banner bad">✏️ ${openMs.length-filled} av ${openMs.length} matcher kvar att fylla i. Varje match sparas automatiskt för sig så fort den är ifylld.</div>`;
+  }
+  return `<div class="banner ok">✅ Alla matcher i omgång ${round} är ifyllda och sparade.</div>`;
+}
+
+function viewAndra(){
+  const rounds = allRounds();
+  if(andraRoundCursor==null) andraRoundCursor = currentRound();
+  const round = andraRoundCursor;
+  const idx = rounds.indexOf(round);
+  const isCur = round===currentRound();
+  const ms = matchesInRound(round);
+  return `
+    <div class="pagehead">👥 Andras tips</div>
+    <div class="subhead">${T('othersSub')}</div>
+    <div class="roundnav">
+      <button class="iconbtn" ${idx<=0?'disabled':''} onclick="window.__andraRoundStep(-1)">← Föregående</button>
+      <div class="rtitle">${roundDateLabel(round)}${isCur?' (aktuell)':''}</div>
+      <button class="iconbtn" ${idx>=rounds.length-1?'disabled':''} onclick="window.__andraRoundStep(1)">Nästa →</button>
+    </div>
+    ${ms.length? ms.map(m=>othersMatchBlock(m)).join('') : '<div class="card"><div class="banner info">Inga matcher i den här omgången.</div></div>'}
+  `;
+}
+window.__andraRoundStep = function(d){
+  const rounds = allRounds();
+  const idx = rounds.indexOf(andraRoundCursor);
+  const ni = Math.min(rounds.length-1, Math.max(0, idx+d));
+  andraRoundCursor = rounds[ni];
+  render();
+};
+function othersMatchBlock(m){
+  const finished = isFinished(m);
+  const dt = matchDateTime(m);
+  const dateLbl = dt.toLocaleDateString('sv-SE',{weekday:'short', day:'numeric', month:'short'}) + (m.time?' kl '+m.time:'');
+  const body = `${teamScoreRow(m.homeTeam, m.awayTeam, finished?m.homeScoreReg:null, finished?m.awayScoreReg:null, false)}
+      <table style="margin-top:10px">
+        <tr><th>Namn</th><th>Tips</th>${finished?'<th>Poäng</th>':''}</tr>
+        ${(core.users||[]).map(u=>{
+          const p = getPrediction(u.id, m.id);
+          if(!p) return `<tr><td>${u.name}</td><td style="color:var(--muted)">Har inte tippat än</td>${finished?'<td>–</td>':''}</tr>`;
+          const isNew = othersSeenBefore!=null && me && u.id!==me.userId && p.submittedAt && p.submittedAt > othersSeenBefore;
+          return `<tr${isNew?' class="tip-new"':''}><td>${escHtml(u.name)}${isNew?' <span class="row-star" title="Nytt tips">★</span>':''}</td><td>${p.homeGoals}–${p.awayGoals} (${p.pick})</td>${finished?`<td>${p.points==null?'–':p.points}${p.result==='exact'?' 🎯':''}</td>`:''}</tr>`;
+        }).join('')}
+      </table>`;
+  return `<div class="match" data-match="${m.id}">
+    <div class="mrow"><div class="meta">Omgång ${m.round} · ${dateLbl}</div>${pill(m)}</div>
+    ${body}
+  </div>`;
+}
+function viewMinaTips(){
+  const u = userById(me.userId);
+  const rounds = ['alla', ...allRounds()];
+  const mine = predictions.filter(p=>p.userId===u.id && (minaFilter==='alla' || p.round===+minaFilter))
+    .sort((a,b)=> b.round-a.round);
+  return `
+    <div class="pagehead">📝 Mina tips</div>
+    <div class="subhead">Alla tips du har lämnat in.</div>
+    <div class="tabs">
+      ${rounds.map(r=>`<button class="tabbtn ${String(minaFilter)===String(r)?'active':''}" onclick="window.__minaFilter('${r}')">${r==='alla'?'Alla omgångar':roundDateLabel(r)}</button>`).join('')}
+    </div>
+    <div class="card">
+      <table>
+        <tr><th>Datum</th><th>Match</th><th>Mitt tips</th><th>Resultat</th><th>Poäng</th></tr>
+        ${mine.map(p=>{
+          const m = core.matches.find(x=>x.id===p.matchId);
+          if(!m) return '';
+          return `<tr>
+            <td>${m.date}</td>
+            <td>${m.homeTeam}–${m.awayTeam}</td>
+            <td>${p.homeGoals}–${p.awayGoals}</td>
+            <td>${isFinished(m)?m.homeScoreReg+'–'+m.awayScoreReg:'—'}</td>
+            <td>${p.points==null?'—':p.points}</td>
+          </tr>`;
+        }).join('') || `<tr><td colspan="5" style="color:var(--muted)">Inga tips ännu.</td></tr>`}
+      </table>
+    </div>
+  `;
+}
+window.__minaFilter = function(v){ minaFilter=v; render(); };
+
+function rankMovement(){
+  // jämför placeringen nu med placeringen före den senaste omgången som har resultat
+  const done = core.matches.filter(isFinished);
+  if(!done.length) return {};
+  const lastRound = Math.max(...done.map(m=>m.round));
+  if(!done.some(m=>m.round<lastRound)) return {};
+  const before = standingsThrough(m=>isFinished(m) && m.round<lastRound);
+  const after = standingsThrough(m=>isFinished(m));
+  const out = {};
+  after.forEach(a=>{ const b = before.find(x=>x.user.id===a.user.id); out[a.user.id] = b ? b.place - a.place : 0; });
+  return out;
+}
+function moveCell(d){
+  if(d==null) return '<span class="mv mv-same">–</span>';
+  if(d>0) return `<span class="mv mv-up" title="Upp ${d}">▲${d}</span>`;
+  if(d<0) return `<span class="mv mv-down" title="Ner ${-d}">▼${-d}</span>`;
+  return '<span class="mv mv-same" title="Oförändrad">–</span>';
+}
+function viewRanking(){
+  const rows = ranking();
+  const medals = ['🥇','🥈','🥉'];
+  const mv = rankMovement();
+  return `
+    <div class="pagehead">🏆 Topplistan</div>
+    <div class="subhead">Uppdateras automatiskt när admin registrerar resultat.</div>
+    <div class="card">
+      <div style="overflow-x:auto">
+      <table>
+        <tr><th>Plats</th><th>Namn</th><th>Poäng</th><th>Matcher</th><th>Exakta</th><th>Delvis rätt</th></tr>
+        ${rows.map((r,i)=>`<tr class="${i<3?'rk-top rk-'+(i+1):''}">
+          <td style="white-space:nowrap">${i<3?`<span class="rk-medal">${medals[i]}</span>`:(i+1)+'.'} ${moveCell(mv[r.user.id])}</td>
+          <td class="rankname">${escHtml(r.user.name)}</td>
+          <td>${r.total}</td>
+          <td>${r.played}</td>
+          <td>${r.exact}</td>
+          <td>${r.correct}</td>
+        </tr>`).join('') || `<tr><td colspan="6" style="color:var(--muted)">Inga deltagare ännu.</td></tr>`}
+      </table>
+      </div>
+      <div class="subhead" style="margin:10px 0 0 0;font-size:12px">▲ upp &nbsp;▼ ner &nbsp;– oförändrad, jämfört med före senaste omgången.</div>
+    </div>
+  `;
+}
+
+function viewStatistik(){
+  const u = userById(me.userId);
+  const st = userStats(u.id);
+
+  // bara spelade/rättade omgångar, så att diagrammet öppnas på de senaste
+  const rounds = allRounds().filter(r=>matchesInRound(r).some(isFinished));
+  const perRound = rounds.map(r=>{
+    const pts = predictions.filter(p=>p.userId===u.id && p.round===r && p.points!=null).reduce((a,p)=>a+p.points,0);
+    return {r, pts};
+  });
+  const max = Math.max(1, ...perRound.map(x=>x.pts));
+  return `
+    <div class="pagehead">📊 Statistik</div>
+    <div class="subhead">Din utveckling under säsongen.</div>
+    <div class="statgrid">
+      <div class="statbox"><div class="num">${st.total}</div><div class="lbl">Totala poäng</div></div>
+      <div class="statbox"><div class="num">${st.played}</div><div class="lbl">Tippade matcher</div></div>
+      <div class="statbox"><div class="num">${st.played?(st.total/st.played).toFixed(1):'0.0'}</div><div class="lbl">Poäng/match</div></div>
+    </div>
+    <div class="statgrid four">
+      <div class="statbox"><div class="num">${st.exact}</div><div class="lbl">6-poängare</div></div>
+      <div class="statbox"><div class="num">${st.four}</div><div class="lbl">4-poängare</div></div>
+      <div class="statbox"><div class="num">${st.two}</div><div class="lbl">2-poängare</div></div>
+      <div class="statbox"><div class="num">${st.wrong}</div><div class="lbl">Fel tips</div></div>
+    </div>
+    <div class="card">
+      <h2 style="font-size:16px;margin-bottom:16px">Poäng per omgång</h2>
+      <div class="bars-scroll" id="barsScroll">
+        ${perRound.length ? '' : '<div class="subhead" style="margin:0">Diagrammet fylls på när de första omgångarna har resultat.</div>'}
+        <div class="bars">
+          ${perRound.map(x=>`<div class="barcol"><div class="barval">${x.pts||''}</div><div class="bar" style="height:${Math.max(3,(x.pts/max)*100)}%"></div><div class="barlbl">${x.r}</div></div>`).join('')}
+        </div>
+      </div>
+      <div class="subhead" style="margin:8px 0 0 0;font-size:12px">Siffran under stapeln är omgången. De senaste omgångarna visas först – swajpa åt vänster för äldre.</div>
+    </div>
+  `;
+}
+
+// ---------- ADMIN ----------
+function viewAdminGate(){
+  return `
+    <div class="pagehead">⚙️ Admin</div>
+    <div class="subhead">Adminpanelen är skyddad med en enkel kod (inte äkta inloggning — vem som helst med koden och lite tekniskt kunnande kan fortfarande nå databasen direkt, men det håller borta nyfikna klick).</div>
+    <div class="card" style="max-width:360px">
+      <input id="admin_pw" type="password" placeholder="Adminkod" style="width:100%;background:var(--bg-elev);border:1px solid var(--border);color:var(--text);border-radius:8px;padding:10px 12px;margin-bottom:10px" onkeydown="if(event.key==='Enter')window.__tryAdmin()">
+      <button class="bigbtn secondary" onclick="window.__tryAdmin()">Lås upp</button>
+    </div>
+  `;
+}
+window.__tryAdmin = function(){
+  const v = document.getElementById('admin_pw').value;
+  if(v===ADMIN_CODE){
+    adminUnlocked = true;
+    sessionStorage.setItem('shl_admin_ok','1');
+    render();
+  } else {
+    alert('Fel kod.');
+  }
+};
+function viewAdmin(){
+  const tabs = [['matcher','Matcher'],['anvandare','Användare'],['tips','Tips'],['poang','Poäng'],['veckans','Veckans'],['tabell','Tabell'],['texter','Texter'],['data','Data']];
+  return `
+    <div class="pagehead">⚙️ Admin</div>
+    <div class="subhead">Hanterar matcher, deltagare, tips och poängregler.</div>
+    <div class="tabs">${tabs.map(([k,l])=>`<button class="tabbtn ${adminTab===k?'active':''}" onclick="window.__adminTab('${k}')">${l}</button>`).join('')}</div>
+    ${adminTab==='matcher'?adminMatcher():''}
+    ${adminTab==='anvandare'?adminUsers():''}
+    ${adminTab==='tips'?adminTips():''}
+    ${adminTab==='poang'?adminPoang():''}
+    ${adminTab==='veckans'?adminVeckans():''}
+    ${adminTab==='tabell'?adminTabell():''}
+    ${adminTab==='texter'?adminTexter():''}
+    ${adminTab==='data'?adminData():''}
+  `;
+}
+window.__adminTab = function(t){ adminTab=t; render(); };
+
+function adminMatcher(){
+  const teams = core.teams;
+  return `
+    <div class="card">
+      <h2 style="font-size:16px;margin-bottom:6px">Matcher & resultat</h2>
+      <div class="roundnav">
+        <button class="iconbtn" onclick="window.__adminRoundStep(-1)">← Föregående</button>
+        <div class="rtitle">${roundDateLabel(adminMatcherRound())} <span style="color:var(--muted);font-weight:400;font-size:12px">(Omgång ${adminMatcherRound()})</span></div>
+        <button class="iconbtn" onclick="window.__adminRoundStep(1)">Nästa →</button>
+      </div>
+      ${adminRoundProgress(adminMatcherRound())}
+      ${matchesInRound(adminMatcherRound()).map(m=>adminMatchRow(m)).join('') || '<div class="banner info">Inga matcher i den här omgången.</div>'}
+    </div>
+  
+    <div class="card">
+      <h2 style="font-size:16px;margin-bottom:12px">Lägg till match</h2>
+      <div class="formgrid">
+        <div><label>Omgång</label><input type="number" id="am_round" value="${currentRound()}"></div>
+        <div><label>Hemmalag</label><select id="am_home">${teams.map(t=>`<option>${t}</option>`).join('')}</select></div>
+        <div><label>Bortalag</label><select id="am_away">${teams.map(t=>`<option>${t}</option>`).join('')}</select></div>
+        <div><label>Datum</label><input type="date" id="am_date"></div>
+        <div><label>Starttid</label><input type="time" id="am_time" value="19:00"></div>
+      </div>
+      <button class="bigbtn secondary" onclick="window.__addMatch()">Lägg till match</button>
+    </div>
+    <div class="card">
+      <h2 style="font-size:16px;margin-bottom:6px">Importera flera matcher</h2>
+      <div class="subhead" style="margin-bottom:8px">En match per rad: <code>omgång;hemmalag;bortalag;datum;starttid</code> (starttid är valfri, spelstopp = matchstart). Ex: <code>2;Rögle;Växjö;2026-09-27;19:00</code></div>
+      <textarea class="csv" id="am_csv" placeholder="2;Rögle;Växjö;2026-09-27"></textarea>
+      <button class="bigbtn secondary" onclick="window.__importCSV()">Importera</button>
+    </div>
+  `;
+}
+function adminMatcherRound(){
+  const rounds = allRounds();
+  if(window.__adminRoundCursor==null) window.__adminRoundCursor = currentRound();
+  if(!rounds.includes(window.__adminRoundCursor)) window.__adminRoundCursor = rounds[0];
+  return window.__adminRoundCursor;
+}
+window.__adminRoundStep = function(d){
+  const rounds = allRounds();
+  const idx = rounds.indexOf(adminMatcherRound());
+  const ni = Math.min(rounds.length-1, Math.max(0, idx+d));
+  window.__adminRoundCursor = rounds[ni];
+  render();
+};
+function adminRoundProgress(r){
+  const ms = matchesInRound(r); if(!ms.length) return '';
+  const done = ms.filter(isFinished).length;
+  return done===ms.length
+    ? `<div class="banner ok" style="margin:8px 0">✅ ${ms.length===1?'Matchen':'Alla '+ms.length+' matcher'} i omgången har resultat.</div>`
+    : `<div class="banner warn" style="margin:8px 0">${done} av ${ms.length} matcher har resultat – ${ms.length-done} kvar.</div>`;
+}
+function adminMatchRow(m){
+  const fin = isFinished(m);
+  const status = window.__resultStatus[m.id];
+  const statusTxt = status==='saving' ? '💾 Sparar…' : status==='error' ? '⚠️ Fel' : (fin ? '✅ Sparat' : '');
+  return `
+    <div class="rowline admin-match ${fin?'res-done':(status==='error'?'res-error':'res-missing')}">
+      <div>
+        <div><b>${fin?'✅':'⬜'}</b> ${m.homeTeam} – ${m.awayTeam}</div>
+        <div class="meta">${m.date} ${fin?'· Slutspelat':(isLocked(m)?'· Låst':'· Öppen')}</div>
+      </div>
+      <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
+        <input type="number" min="0" style="width:40px" id="res_h_${m.id}" placeholder="H" value="${m.homeScoreReg??''}" oninput="window.__scheduleResultSave('${m.id}')">
+        <span class="dash">–</span>
+        <input type="number" min="0" style="width:40px" id="res_a_${m.id}" placeholder="B" value="${m.awayScoreReg??''}" oninput="window.__scheduleResultSave('${m.id}')">
+        <label style="font-size:11px;color:var(--muted);display:flex;gap:4px;align-items:center">
+          <input type="checkbox" id="res_ot_${m.id}" ${m.wentToOT?'checked':''} onchange="window.__scheduleResultSave('${m.id}')"> Förl./straffar
+        </label>
+        <input type="number" min="0" style="width:40px" id="res_hf_${m.id}" placeholder="Hslut" value="${m.homeScoreFinal??''}" oninput="window.__scheduleResultSave('${m.id}')">
+        <span class="dash">–</span>
+        <input type="number" min="0" style="width:40px" id="res_af_${m.id}" placeholder="Bslut" value="${m.awayScoreFinal??''}" oninput="window.__scheduleResultSave('${m.id}')">
+        <span class="chip" style="min-width:70px;text-align:center">${statusTxt||'Fyll i H+B'}</span>
+        <button class="smallbtn ${m.manualLock?'':''}" onclick="window.__toggleManualLock('${m.id}')">${m.manualLock?'🔓 Lås upp match':'🔒 Lås match'}</button>
+        <button class="smallbtn danger" onclick="window.__deleteMatch('${m.id}')">Ta bort</button>
+      </div>
+    </div>`;
+}
+window.__resultStatus = {};
+window.__resultSaveTimers = {};
+window.__scheduleResultSave = function(mid){
+  clearTimeout(window.__resultSaveTimers[mid]);
+  const h = document.getElementById('res_h_'+mid).value;
+  const a = document.getElementById('res_a_'+mid).value;
+  if(h==='' || a===''){ window.__resultStatus[mid] = null; return; } // wait until both filled
+  window.__resultStatus[mid] = 'saving';
+  window.__resultSaveTimers[mid] = setTimeout(()=>window.__saveResult(mid), 500);
+};
+window.__addMatch = async function(){
+  const round = +document.getElementById('am_round').value || 1;
+  const home = document.getElementById('am_home').value;
+  const away = document.getElementById('am_away').value;
+  const date = document.getElementById('am_date').value;
+  const time = document.getElementById('am_time').value || null;
+  if(!date){ alert('Ange ett datum.'); return; }
+  if(home===away){ alert('Hemmalag och bortalag kan inte vara samma.'); return; }
+  const m = {id:uid('m'), round, homeTeam:home, awayTeam:away, date, time,
+    homeScoreReg:null, awayScoreReg:null, homeScoreFinal:null, awayScoreFinal:null, wentToOT:false, manualLock:false};
+  const { error } = await sb.from('matches').insert(toDbMatch(m));
+  if(error){ alert('Kunde inte spara matchen: '+error.message); return; }
+  core.matches.push(m); render();
+};
+window.__importCSV = async function(){
+  const raw = document.getElementById('am_csv').value.trim();
+  if(!raw) return;
+  const newMatches = [];
+  raw.split('\n').forEach(line=>{
+    const parts = line.split(';').map(s=>s.trim());
+    if(parts.length<4) return;
+    const [round, home, away, date, time] = parts;
+    newMatches.push({id:uid('m'), round:+round, homeTeam:home, awayTeam:away, date, time:(/^\d{1,2}:\d{2}$/.test(time||'')?time.padStart(5,'0'):null),
+      homeScoreReg:null, awayScoreReg:null, homeScoreFinal:null, awayScoreFinal:null, wentToOT:false, manualLock:false});
+  });
+  if(!newMatches.length){ alert('Hittade inga giltiga rader.'); return; }
+  const { error } = await sb.from('matches').insert(newMatches.map(toDbMatch));
+  if(error){ alert('Importen misslyckades: '+error.message); return; }
+  core.matches.push(...newMatches);
+  document.getElementById('am_csv').value='';
+  render();
+  alert(newMatches.length+' matcher importerade.');
+};
+window.__saveResult = async function(mid){
+  const m = core.matches.find(x=>x.id===mid);
+  const h = document.getElementById('res_h_'+mid).value;
+  const a = document.getElementById('res_a_'+mid).value;
+  const ot = document.getElementById('res_ot_'+mid).checked;
+  const hf = document.getElementById('res_hf_'+mid).value;
+  const af = document.getElementById('res_af_'+mid).value;
+  if(h==='' || a===''){ window.__resultStatus[mid] = null; render(); return; }
+  const patch = {
+    home_score_reg: +h,
+    away_score_reg: +a,
+    went_to_ot: ot,
+    home_score_final: hf===''?+h:+hf,
+    away_score_final: af===''?+a:+af,
+  };
+  const { error } = await sb.from('matches').update(patch).eq('id', mid);
+  if(error){ window.__resultStatus[mid] = 'error'; console.error(error); render(); return; }
+  m.homeScoreReg = patch.home_score_reg;
+  m.awayScoreReg = patch.away_score_reg;
+  m.wentToOT = patch.went_to_ot;
+  m.homeScoreFinal = patch.home_score_final;
+  m.awayScoreFinal = patch.away_score_final;
+  window.__resultStatus[mid] = 'saved';
+  await rescoreMatch(mid);
+  render();
+};
+window.__toggleManualLock = async function(mid){
+  const m = core.matches.find(x=>x.id===mid);
+  const next = !m.manualLock;
+  const { error } = await sb.from('matches').update({manual_lock: next}).eq('id', mid);
+  if(error){ alert('Kunde inte spara: '+error.message); return; }
+  m.manualLock = next; render();
+};
+window.__deleteMatch = async function(mid){
+  if(!confirm('Ta bort matchen? Eventuella tips för matchen behålls men kopplas till en borttagen match.')) return;
+  const { error } = await sb.from('matches').delete().eq('id', mid);
+  if(error){ alert('Kunde inte ta bort matchen: '+error.message); return; }
+  core.matches = core.matches.filter(m=>m.id!==mid);
+  render();
+};
+
+function adminUsers(){
+  return `
+    <div class="card">
+      <h2 style="font-size:16px;margin-bottom:10px">Lägg till deltagare</h2>
+      <div style="display:flex;gap:8px">
+        <input id="au_name" placeholder="Namn" style="flex:1;background:var(--bg-elev);border:1px solid var(--border);color:var(--text);border-radius:8px;padding:9px 10px">
+        <button class="smallbtn" onclick="window.__addUser()">Lägg till</button>
+      </div>
+    </div>
+    <div class="card">
+      <h2 style="font-size:16px;margin-bottom:6px">Deltagare</h2>
+      ${(core.users||[]).map(u=>`
+        <div class="rowline">
+          <span>${u.name} <span class="chip">${u.id}</span></span>
+          <button class="smallbtn danger" onclick="window.__removeUser('${u.id}')">Ta bort</button>
+        </div>`).join('') || '<div class="banner info">Inga deltagare ännu.</div>'}
+    </div>
+  `;
+}
+window.__addUser = async function(){
+  const inp = document.getElementById('au_name');
+  const name = inp.value.trim();
+  if(!name) return;
+  const u = {id:uid('u'), name};
+  const { error } = await sb.from('participants').insert(u);
+  if(error){ alert('Kunde inte lägga till deltagaren: '+error.message); return; }
+  core.users.push({id:u.id, name:u.name}); render();
+};
+window.__removeUser = async function(id){
+  if(!confirm('Ta bort deltagaren? Deras tidigare tips sparas men syns inte längre i namnlistan.')) return;
+  const { error } = await sb.from('participants').delete().eq('id', id);
+  if(error){ alert('Kunde inte ta bort deltagaren: '+error.message); return; }
+  core.users = core.users.filter(u=>u.id!==id);
+  render();
+};
+
+function adminTips(){
+  const sorted = [...predictions].sort((a,b)=>(b.submittedAt||0)-(a.submittedAt||0));
+  return `
+    <div class="card">
+      <h2 style="font-size:16px;margin-bottom:10px">Alla inskickade tips (${sorted.length})</h2>
+      <div class="subhead" style="margin-top:-4px">Ändra siffrorna och tryck Spara om någon skrivit fel — poängen räknas om automatiskt om matchen redan är avgjord.</div>
+      <table>
+        <tr><th>Namn</th><th>Omgång</th><th>Match</th><th>Tips</th><th>Inskickat</th><th>Status</th><th></th></tr>
+        ${sorted.map(p=>{
+          const m = core.matches.find(x=>x.id===p.matchId);
+          const u = userById(p.userId);
+          return `<tr>
+            <td>${u?u.name:'—'}</td>
+            <td>${p.round}</td>
+            <td>${m?m.homeTeam+'–'+m.awayTeam:'(borttagen match)'}</td>
+            <td>
+              <div style="display:flex;gap:4px;align-items:center">
+                <input type="number" min="0" style="width:38px" id="atip_h_${p.id}" value="${p.homeGoals}">
+                <span class="dash">–</span>
+                <input type="number" min="0" style="width:38px" id="atip_a_${p.id}" value="${p.awayGoals}">
+                <button class="smallbtn" onclick="window.__editPrediction('${p.id}')">Spara</button>
+              </div>
+            </td>
+            <td>${p.submittedAt?new Date(p.submittedAt).toLocaleString('sv-SE'):''}</td>
+            <td>${p.locked?'🔒 Låst':'Öppen'}</td>
+            <td><button class="smallbtn" onclick="window.__toggleLockPred('${p.id}')">${p.locked?'Lås upp':'Lås'}</button></td>
+          </tr>`;
+        }).join('') || `<tr><td colspan="7" style="color:var(--muted)">Inga tips ännu.</td></tr>`}
+      </table>
+    </div>
+  `;
+}
+window.__editPrediction = async function(pid){
+  const p = predictions.find(x=>x.id===pid);
+  if(!p) return;
+  const h = document.getElementById('atip_h_'+pid).value;
+  const a = document.getElementById('atip_a_'+pid).value;
+  if(h===''||a===''){ alert('Båda rutorna måste vara ifyllda.'); return; }
+  const homeGoals = +h, awayGoals = +a;
+  const pick = homeGoals>awayGoals?'1':homeGoals<awayGoals?'2':'X';
+  const { error } = await sb.from('predictions').update({home_goals:homeGoals, away_goals:awayGoals, pick}).eq('id', pid);
+  if(error){ alert('Kunde inte spara ändringen: '+error.message); return; }
+  p.homeGoals = homeGoals; p.awayGoals = awayGoals; p.pick = pick;
+  await rescoreMatch(p.matchId);
+  render();
+};
+window.__toggleLockPred = async function(pid){
+  const p = predictions.find(x=>x.id===pid);
+  const next = !p.locked;
+  const { error } = await sb.from('predictions').update({locked: next}).eq('id', pid);
+  if(error){ alert('Kunde inte spara: '+error.message); return; }
+  p.locked = next; render();
+};
+
+function adminPoang(){
+  const s = core.settings.scoring;
+  return `
+    <div class="card">
+      <h2 style="font-size:16px;margin-bottom:10px">Poängregler</h2>
+      <div class="subhead" style="margin-top:-4px">Samma modell som i ert gamla Excel-schema: poäng ges separat för rätt hemmamål, rätt bortamål och rätt vinnare (1/X/2) — och de läggs ihop.</div>
+      <div class="formgrid">
+        <div><label>Rätt hemmamål</label><input type="number" id="sc_home" value="${s.home}"></div>
+        <div><label>Rätt bortamål</label><input type="number" id="sc_away" value="${s.away}"></div>
+        <div><label>Rätt vinnare (1/X/2)</label><input type="number" id="sc_winner" value="${s.winner}"></div>
+      </div>
+      <div class="subhead">Exempel med grundinställningen: exakt resultat ger ${s.home+s.away+s.winner} poäng, rätt vinnare men fel resultat ger ${s.winner} poäng, helt fel ger 0 poäng.</div>
+      <button class="bigbtn secondary" onclick="window.__saveScoring()">Spara poängregler</button>
+      <div class="banner info" style="margin-top:14px">Ändrade regler räknar om alla redan avgjorda matcher automatiskt.</div>
+    </div>
+    <div class="card">
+      <h2 style="font-size:16px;margin-bottom:10px">Spelstopp (reservtid)</h2>
+      <div class="subhead" style="margin-top:-4px">Matcher som har en egen starttid (alla i det nya schemat) stänger när de startar. Tiden nedan används bara för matcher som saknar starttid.</div>
+      <div class="formgrid">
+        <div><label>Stänger kl.</label><input type="time" id="sc_locktime" value="${core.settings.lockTime||'14:59'}"></div>
+      </div>
+      <button class="bigbtn secondary" onclick="window.__saveLockTime()">Spara stängningstid</button>
+    </div>
+  `;
+}
+window.__saveLockTime = async function(){
+  const lockTime = document.getElementById('sc_locktime').value || '14:59';
+  const { error } = await sb.from('app_settings').update({lock_time: lockTime}).eq('id','main');
+  if(error){
+    alert('Kunde inte spara: '+error.message+'\n\nOm felet nämner att kolumnen "lock_time" saknas, kör detta en gång i Supabase SQL Editor:\nalter table app_settings add column if not exists lock_time text not null default \'14:59\';');
+    return;
+  }
+  core.settings.lockTime = lockTime;
+  render();
+};
+window.__saveScoring = async function(){
+  const scoring = {
+    home:+document.getElementById('sc_home').value,
+    away:+document.getElementById('sc_away').value,
+    winner:+document.getElementById('sc_winner').value,
+  };
+  const { error } = await sb.from('app_settings').update({scoring}).eq('id','main');
+  if(error){ alert('Kunde inte spara poängreglerna: '+error.message); return; }
+  core.settings.scoring = scoring;
+  const finishedIds = core.matches.filter(isFinished).map(m=>m.id);
+  for(const id of finishedIds) await rescoreMatch(id);
+  render();
+  alert('Poängregler sparade och alla resultat omräknade.');
+};
+
+// ---------- Admin: Veckans (manuella ändringar) ----------
+let adminWeek = null;
+function adminWeekList(){
+  const set = new Set(core.matches.map(m=>weekStartKey(m.date)));
+  Object.keys(core.settings.weekOverrides||{}).forEach(k=>set.add(k));
+  return [...set].sort();
+}
+function adminVeckans(){
+  const weeks = adminWeekList();
+  if(!weeks.length) return `<div class="card"><div class="banner info">Inga matcher inlagda ännu.</div></div>`;
+  if(adminWeek==null || !weeks.includes(adminWeek)){
+    const withRes = weeksWithResults();
+    adminWeek = withRes.length ? withRes[withRes.length-1] : weeks[0];
+  }
+  const i = weeks.indexOf(adminWeek);
+  const a = computeWeekAwards(adminWeek);
+  const defs = weekBoxDefs(a);
+  return `
+    <div class="card">
+      <h2 style="font-size:16px;margin-bottom:6px">Ändra Veckans-rutorna manuellt</h2>
+      <div class="subhead" style="margin-top:-2px">Rutorna räknas ut automatiskt. Om något blir fel skriver du in rätt namn och text här så visas det istället för det automatiska. Tryck "Automatisk" för att gå tillbaka.</div>
+      <div class="roundnav">
+        <button class="iconbtn" ${i<=0?'disabled':''} onclick="window.__adminWeekStep(-1)">←</button>
+        <div class="rtitle">Vecka ${isoWeekNumber(adminWeek)} <span style="color:var(--muted);font-weight:400;font-size:12px">· ${weekRangeLabel(adminWeek)}</span></div>
+        <button class="iconbtn" ${i>=weeks.length-1?'disabled':''} onclick="window.__adminWeekStep(1)">→</button>
+      </div>
+      ${defs.map(d=>{
+        const o = weekOverride(adminWeek, d.key);
+        return `<div class="rowline" style="align-items:flex-start">
+          <div style="min-width:150px">
+            <div><b>${d.emoji} ${d.title}</b> ${o?'<span class="chip">✏️ manuell</span>':''}</div>
+            <div class="meta" style="margin-top:4px">Automatiskt: ${escHtml(d.names||'–')}${d.detail?' · '+escHtml(d.detail):''}</div>
+          </div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;flex:1;justify-content:flex-end">
+            <input id="wo_name_${d.key}" placeholder="Namn" value="${escHtml(o?o.name:'')}" style="width:150px;background:var(--bg-elev);border:1px solid var(--border);color:var(--text);border-radius:8px;padding:8px 10px">
+            <input id="wo_detail_${d.key}" placeholder="Text under, t.ex. 12 poäng" value="${escHtml(o?(o.detail||''):'')}" style="width:190px;background:var(--bg-elev);border:1px solid var(--border);color:var(--text);border-radius:8px;padding:8px 10px">
+            <button class="smallbtn" onclick="window.__saveWeekOverride('${d.key}', false)">Spara</button>
+            <button class="smallbtn" onclick="window.__saveWeekOverride('${d.key}', true)">Automatisk</button>
+          </div>
+        </div>`;
+      }).join('')}
+    </div>`;
+}
+window.__adminWeekStep = function(d){
+  const weeks = adminWeekList();
+  const i = weeks.indexOf(adminWeek);
+  adminWeek = weeks[Math.min(weeks.length-1, Math.max(0, i+d))];
+  render();
+};
+window.__saveWeekOverride = async function(key, clear){
+  const name = clear ? '' : document.getElementById('wo_name_'+key).value.trim();
+  const detail = clear ? '' : document.getElementById('wo_detail_'+key).value.trim();
+  const all = JSON.parse(JSON.stringify(core.settings.weekOverrides||{}));
+  all[adminWeek] = all[adminWeek] || {};
+  if(!name) delete all[adminWeek][key]; else all[adminWeek][key] = {name, detail};
+  if(!Object.keys(all[adminWeek]).length) delete all[adminWeek];
+  const { error } = await sb.from('app_settings').update({week_overrides: all}).eq('id','main');
+  if(error){
+    alert('Kunde inte spara: '+error.message+'\n\nOm felet nämner att kolumnen "week_overrides" saknas, kör supabase-migration-weekoverrides.sql en gång i Supabase SQL Editor.');
+    return;
+  }
+  core.settings.weekOverrides = all;
+  render();
+};
+
+// ---------- Admin: Tabell (manuell rättning av rankingen) ----------
+function adminTabell(){
+  const rows = ranking();
+  const inp = 'width:70px;text-align:center;background:var(--bg-elev);border:1px solid var(--border);color:var(--text);border-radius:8px;padding:7px 4px;font-size:14px';
+  return `
+    <div class="card">
+      <h2 style="font-size:16px;margin-bottom:6px">Rätta rankinglistan</h2>
+      <div class="subhead" style="margin-top:-2px">Skriv in vad tabellen ska visa för varje person (poäng, spelade matcher och exakta) och tryck Spara. Appen sparar skillnaden mot den automatiska uträkningen, så nya resultat fortsätter att räknas in ovanpå.</div>
+      <div style="overflow-x:auto">
+      <table>
+        <tr><th>Namn</th><th>Automatiskt</th><th>Poäng</th><th>Matcher</th><th>Exakta</th><th></th></tr>
+        ${rows.map(r=>{
+          const b = baseStats(r.user.id), a = rankAdj(r.user.id);
+          const parts = []; if(a.pts) parts.push(`${a.pts>0?'+':''}${a.pts} p`); if(a.played) parts.push(`${a.played>0?'+':''}${a.played} m`); if(a.exact) parts.push(`${a.exact>0?'+':''}${a.exact} ex`);
+          const adjTxt = parts.length ? `<span class="chip">✏️ ${parts.join(', ')}</span>` : '';
+          return `<tr>
+            <td class="rankname">${escHtml(r.user.name)}</td>
+            <td style="color:var(--muted)">${b.total} p · ${b.played} m · ${b.exact} ex</td>
+            <td><input type="number" id="rt_pts_${r.user.id}" value="${r.total}" style="${inp}"></td>
+            <td><input type="number" id="rt_pl_${r.user.id}" value="${r.played}" style="${inp}"></td>
+            <td><input type="number" id="rt_ex_${r.user.id}" value="${r.exact}" style="${inp}"></td>
+            <td>${adjTxt}</td>
+          </tr>`;
+        }).join('')}
+      </table>
+      </div>
+      <button class="bigbtn" onclick="window.__saveRankingAdj(false)">💾 Spara tabellen</button>
+      <button class="bigbtn secondary" style="margin-top:10px" onclick="window.__saveRankingAdj(true)">↺ Återställ allt till automatiskt</button>
+    </div>`;
+}
+window.__saveRankingAdj = async function(resetAll){
+  if(resetAll && !confirm('Ta bort alla manuella rättningar och visa den automatiska tabellen igen?')) return;
+  const all = {};
+  if(!resetAll){
+    for(const u of (core.users||[])){
+      const b = baseStats(u.id);
+      const pv = document.getElementById('rt_pts_'+u.id), ev = document.getElementById('rt_ex_'+u.id), mv = document.getElementById('rt_pl_'+u.id);
+      if(!pv || !ev || !mv || pv.value==='' || ev.value==='' || mv.value==='') continue;
+      const pts = Number(pv.value) - b.total, exact = Number(ev.value) - b.exact, played = Number(mv.value) - b.played;
+      if(pts || exact || played) all[u.id] = {pts, exact, played};
+    }
+  }
+  const { error } = await sb.from('app_settings').update({ranking_adj: all}).eq('id','main');
+  if(error){
+    alert('Kunde inte spara: '+error.message+'\n\nOm felet nämner att kolumnen "ranking_adj" saknas, kör supabase-migration-ranking.sql en gång i Supabase SQL Editor.');
+    return;
+  }
+  core.settings.rankingAdj = all;
+  render();
+};
+
+// ---------- Admin: Texter ----------
+let announceDurSel = null;   // vald längd i adminvyn (null = behåll nuvarande)
+function untilLabel(key){
+  const d = new Date(key+'T12:00:00');
+  return d.toLocaleDateString('sv-SE',{weekday:'long', day:'numeric', month:'short'});
+}
+function announceStatusText(t){
+  if(announceDurSel===0) return 'Meddelandet döljs när du sparar.';
+  if(announceDurSel) return `Visas t.o.m. ${untilLabel(dayKeyOffset(announceDurSel-1))} – försvinner kl 00:00 efter det. Tryck Spara.`;
+  if(announceActive(t)) return t.announceUntil ? `✅ Visas nu, t.o.m. ${untilLabel(t.announceUntil)} (försvinner kl 00:00 efter det).` : '✅ Visas nu, utan slutdatum. Välj antal dagar för att sätta ett.';
+  return 'Visas inte just nu. Välj antal dagar och tryck Spara.';
+}
+window.__setAnnDur = function(n){
+  announceDurSel = n;
+  const el = document.getElementById('tx_dur_info');
+  if(el) el.textContent = announceStatusText(core.settings.texts||{});
+};
+function adminTexter(){
+  const t = core.settings.texts || {};
+  const inp = 'width:100%;background:var(--bg-elev);border:1px solid var(--border);color:var(--text);border-radius:8px;padding:9px 10px;font-size:14px;font-family:inherit';
+  return `
+    <div class="card">
+      <h2 style="font-size:16px;margin-bottom:6px">📣 Meddelande på Hem</h2>
+      <div class="subhead" style="margin-top:-2px">Visas högst upp på Hem för alla. Välj hur länge – det försvinner av sig självt kl 00:00 efter sista dagen.</div>
+      <textarea id="tx_announce" rows="3" placeholder="T.ex. Ingen omgång nästa vecka pga landslagsuppehåll" style="${inp};resize:vertical">${escHtml(t.announce||'')}</textarea>
+      <div class="dur-row">
+        ${[1,2,3,4,5].map(n=>`<label class="dur-opt"><input type="radio" name="tx_dur" value="${n}" ${announceDurSel===n?'checked':''} onchange="window.__setAnnDur(${n})"><span>${n} dag${n>1?'ar':''}</span></label>`).join('')}
+        <label class="dur-opt dur-off"><input type="radio" name="tx_dur" value="0" ${announceDurSel===0?'checked':''} onchange="window.__setAnnDur(0)"><span>Dölj</span></label>
+      </div>
+      <div class="subhead" id="tx_dur_info" style="margin:8px 0 0 0">${announceStatusText(t)}</div>
+    </div>
+    <div class="card">
+      <h2 style="font-size:16px;margin-bottom:6px">✏️ Texter i appen</h2>
+      <div class="subhead" style="margin-top:-2px">Lämna en ruta tom för att använda standardtexten (står i rutan i grått).</div>
+      ${TEXT_DEFS.map(d=>`
+        <div style="margin-bottom:12px">
+          <label style="font-size:12px;color:var(--muted);display:block;margin-bottom:4px">${d.label}</label>
+          <input id="tx_${d.key}" value="${escHtml(t[d.key]||'')}" placeholder="${escHtml(d.def)}" style="${inp}">
+        </div>`).join('')}
+    </div>
+    <button class="bigbtn" onclick="window.__saveTexts()">💾 Spara texter</button>
+    <div id="tx_status" class="subhead" style="margin-top:10px;text-align:center"></div>
+  `;
+}
+window.__saveTexts = async function(){
+  const texts = {};
+  TEXT_DEFS.forEach(d=>{ const v = document.getElementById('tx_'+d.key).value.trim(); if(v) texts[d.key] = v; });
+  texts.announce = document.getElementById('tx_announce').value.trim();
+  const prev = core.settings.texts || {};
+  if(announceDurSel===0){ texts.announceOn = false; texts.announceUntil = null; }
+  else if(announceDurSel){ texts.announceOn = true; texts.announceUntil = dayKeyOffset(announceDurSel-1); }
+  else { texts.announceOn = !!prev.announceOn; texts.announceUntil = prev.announceUntil || null; }
+  const { error } = await sb.from('app_settings').update({texts}).eq('id','main');
+  if(error){
+    alert('Kunde inte spara: '+error.message+'\n\nOm felet nämner att kolumnen "texts" saknas, kör supabase-migration-texts.sql en gång i Supabase SQL Editor.');
+    return;
+  }
+  core.settings.texts = texts;
+  announceDurSel = null;
+  render();
+  const st = document.getElementById('tx_status'); if(st) st.textContent = '✅ Sparat – syns direkt för alla som laddar sidan.';
+};
+
+function adminData(){
+  return `
+    <div class="card">
+      <h2 style="font-size:16px;margin-bottom:10px">💾 Säkerhetskopia & import</h2>
+      <div class="subhead" style="margin-top:-4px">Ladda ner en säkerhetskopia då och då (t.ex. varje vecka). Om något går fel kan du återställa allt härifrån.</div>
+      <div style="display:flex;flex-direction:column;gap:10px">
+        <button class="bigbtn secondary" onclick="window.exportBackup()">💾 Ladda ner säkerhetskopia (JSON)</button>
+        <label class="bigbtn secondary" style="display:block;text-align:center;cursor:pointer;margin-top:0">
+          ♻️ Återställ från säkerhetskopia (JSON)
+          <input type="file" accept=".json,application/json" style="display:none" onchange="window.importBackup(this)">
+        </label>
+        <label class="bigbtn secondary" style="display:block;text-align:center;cursor:pointer;margin-top:0">
+          📥 Importera resultat & tips från Excel (.xlsx)
+          <input type="file" accept=".xlsx,.xls" style="display:none" onchange="window.importExcel(this)">
+        </label>
+      </div>
+      <div class="subhead" style="margin-top:12px">Återställning skriver över rader med samma id och tar aldrig bort något. Excel-importen läser filer i samma format som knappen "Exportera i samma format som Hockeytipset.xlsx" (matchas på datum + lag). Poängen räknas om automatiskt efter importen.</div>
+    </div>
+    <div class="card">
+      <h2 style="font-size:16px;margin-bottom:10px">📊 Exportera till Excel/CSV</h2>
+      <div style="display:flex;flex-direction:column;gap:10px">
+        <button class="bigbtn secondary" onclick="window.exportLikeOriginal()">📄 Exportera i samma format som Hockeytipset.xlsx</button>
+        <button class="bigbtn secondary" onclick="window.exportPredictions()">Exportera alla tips (platt lista)</button>
+        <button class="bigbtn secondary" onclick="window.exportRanking()">Exportera ranking</button>
+        <button class="bigbtn secondary" onclick="window.exportResults()">Exportera matcher & resultat</button>
+      </div>
+      <div class="subhead" style="margin-top:12px">Filerna öppnas direkt i Microsoft Excel eller Google Sheets. Den första knappen bygger en ny fil med samma upplägg (Hemma/Borta/Resultat + en kolumngrupp per person) som ert original­schema, fylld med de tips som finns i systemet just nu.</div>
+    </div>
+  `;
+}
+
+// ---------- backup & import ----------
+window.exportBackup = function(){
+  const data = {
+    app: 'shl-tippet', version: 1, exportedAt: new Date().toISOString(),
+    settings: { scoring: core.settings.scoring, lockTime: core.settings.lockTime, teams: core.teams, weekOverrides: core.settings.weekOverrides||{}, roundLocks: core.settings.roundLocks||{}, texts: core.settings.texts||{}, rankingAdj: core.settings.rankingAdj||{} },
+    users: (core.users||[]).map(u=>({id:u.id, name:u.name})),
+    matches: core.matches.map(toDbMatch),
+    predictions: predictions.map(toDbPrediction)
+  };
+  const blob = new Blob([JSON.stringify(data, null, 1)], {type:'application/json'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = 'shl-tippet-backup-'+fmtKey(new Date())+'.json';
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+};
+async function upsertChunks(table, rows, onConflict){
+  for(let i=0;i<rows.length;i+=200){
+    const { error } = await sb.from(table).upsert(rows.slice(i,i+200), { onConflict });
+    if(error) throw new Error(table+': '+error.message);
+  }
+}
+window.importBackup = async function(input){
+  const file = input.files && input.files[0];
+  input.value = '';
+  if(!file) return;
+  let data;
+  try{ data = JSON.parse(await file.text()); }catch(e){ alert('Filen kunde inte läsas som en säkerhetskopia (JSON).'); return; }
+  if(!data || !Array.isArray(data.matches) || !Array.isArray(data.predictions) || !Array.isArray(data.users)){
+    alert('Det här ser inte ut som en säkerhetskopia från SHL-Tippet.'); return;
+  }
+  if(!confirm(`Återställa ${data.users.length} deltagare, ${data.matches.length} matcher och ${data.predictions.length} tips från säkerhetskopian?\n\nRader med samma id skrivs över. Inget tas bort.`)) return;
+  try{
+    await upsertChunks('participants', data.users.map(u=>({id:u.id, name:u.name})), 'id');
+    await upsertChunks('matches', data.matches, 'id');
+    await upsertChunks('predictions', data.predictions, 'user_id,match_id');
+    if(data.settings){
+      const patch = {};
+      if(data.settings.scoring) patch.scoring = data.settings.scoring;
+      if(data.settings.teams && data.settings.teams.length) patch.teams = data.settings.teams;
+      if(Object.keys(patch).length) await sb.from('app_settings').update(patch).eq('id','main');
+      if(data.settings.lockTime) await sb.from('app_settings').update({lock_time:data.settings.lockTime}).eq('id','main'); // ignoreras om kolumnen saknas
+      if(data.settings.weekOverrides) await sb.from('app_settings').update({week_overrides:data.settings.weekOverrides}).eq('id','main'); // ignoreras om kolumnen saknas
+      if(data.settings.roundLocks) await sb.from('app_settings').update({round_locks:data.settings.roundLocks}).eq('id','main'); // ignoreras om kolumnen saknas
+      if(data.settings.texts) await sb.from('app_settings').update({texts:data.settings.texts}).eq('id','main'); // ignoreras om kolumnen saknas
+      if(data.settings.rankingAdj) await sb.from('app_settings').update({ranking_adj:data.settings.rankingAdj}).eq('id','main'); // ignoreras om kolumnen saknas
+    }
+    await loadAll();
+    render();
+    alert('✅ Säkerhetskopian är återställd.');
+  }catch(err){
+    console.error(err);
+    alert('Återställningen avbröts: '+err.message);
+  }
+};
+
+function cellDateKey(v){
+  if(v==null || v==='') return null;
+  if(v instanceof Date && !isNaN(v)){
+    const d = new Date(v.getTime()+12*3600*1000); // tål tidszonsförskjutning från Excel
+    return d.getUTCFullYear()+'-'+String(d.getUTCMonth()+1).padStart(2,'0')+'-'+String(d.getUTCDate()).padStart(2,'0');
+  }
+  if(typeof v==='number' && isFinite(v)){
+    const d = new Date(Math.round((v-25569)*86400000));
+    return d.getUTCFullYear()+'-'+String(d.getUTCMonth()+1).padStart(2,'0')+'-'+String(d.getUTCDate()).padStart(2,'0');
+  }
+  const m = String(v).trim().match(/^(\d{4}-\d{2}-\d{2})/);
+  return m ? m[1] : null;
+}
+function cellNum(v){
+  if(typeof v==='number' && isFinite(v)) return v;
+  if(typeof v==='string' && v.trim()!=='' && isFinite(Number(v))) return Number(v);
+  return null;
+}
+function parseTemplateRows(rows){
+  let names = [], curDate = null;
+  const out = [];
+  rows.forEach(r=>{
+    if(!r) return;
+    const b = r[1], c = r[2];
+    if(b==='Hemma' && c==='Borta'){
+      names = [];
+      for(let col=6; col<r.length; col+=4){
+        if(r[col]!=null && String(r[col]).trim()!=='') names.push({name:String(r[col]).trim(), col});
+      }
+      return;
+    }
+    const k = cellDateKey(r[0]);
+    if(k) curDate = k;
+    if(typeof b!=='string' || typeof c!=='string' || !b.trim() || !c.trim()) return;
+    out.push({
+      date: curDate, home: b.trim(), away: c.trim(),
+      resH: cellNum(r[3]), resA: cellNum(r[4]),
+      tips: names.map(n=>({name:n.name, h:cellNum(r[n.col]), a:cellNum(r[n.col+1])})).filter(t=>t.h!=null && t.a!=null)
+    });
+  });
+  return out;
+}
+window.importExcel = async function(input){
+  const file = input.files && input.files[0];
+  input.value = '';
+  if(!file) return;
+  if(typeof XLSX==='undefined'){ alert('Excel-motorn kunde inte laddas (ingen internetanslutning?). Testa igen.'); return; }
+  let rows;
+  try{
+    const wb = XLSX.read(await file.arrayBuffer(), {type:'array', cellDates:true});
+    const ws = wb.Sheets[wb.SheetNames.includes('Matcher') ? 'Matcher' : wb.SheetNames[0]];
+    rows = XLSX.utils.sheet_to_json(ws, {header:1, raw:true, defval:null});
+  }catch(e){ alert('Filen kunde inte läsas som en Excel-fil.'); return; }
+  const parsed = parseTemplateRows(rows);
+  if(!parsed.length){ alert('Hittade ingen matchdata i filen. Den ska ha samma upplägg som exporten (Hemma/Borta/Resultat + en kolumngrupp per person).'); return; }
+  const norm = s=>String(s).trim().toLowerCase();
+  const resultsRows = [], tipRows = [];
+  let notFound = 0, unknownUsers = new Set();
+  const now = Date.now();
+  parsed.forEach(r=>{
+    const m = core.matches.find(x=>x.date===r.date && norm(x.homeTeam)===norm(r.home) && norm(x.awayTeam)===norm(r.away));
+    if(!m){ notFound++; return; }
+    if(r.resH!=null && r.resA!=null) resultsRows.push({m, h:r.resH, a:r.resA});
+    r.tips.forEach(t=>{
+      const u = (core.users||[]).find(x=>norm(x.name)===norm(t.name));
+      if(!u){ unknownUsers.add(t.name); return; }
+      tipRows.push({m, u, h:t.h, a:t.a});
+    });
+  });
+  if(!confirm(`Hittade ${parsed.length} matchrader i filen.\n\n• ${resultsRows.length} resultat\n• ${tipRows.length} tips\n• ${notFound} rader kunde inte kopplas till en match${unknownUsers.size?'\n• Okända namn (hoppas över): '+[...unknownUsers].join(', '):''}\n\nImportera? Befintliga resultat och tips för samma matcher skrivs över.`)) return;
+  try{
+    for(const {m,h,a} of resultsRows){
+      const patch = { home_score_reg:h, away_score_reg:a,
+        home_score_final: m.wentToOT && m.homeScoreFinal!=null ? m.homeScoreFinal : h,
+        away_score_final: m.wentToOT && m.awayScoreFinal!=null ? m.awayScoreFinal : a };
+      const { error } = await sb.from('matches').update(patch).eq('id', m.id);
+      if(error) throw new Error('matches: '+error.message);
+      m.homeScoreReg = h; m.awayScoreReg = a; m.homeScoreFinal = patch.home_score_final; m.awayScoreFinal = patch.away_score_final;
+    }
+    const recs = tipRows.map(({m,u,h,a})=>{
+      const existing = getPrediction(u.id, m.id);
+      return { id: existing?existing.id:uid('p'), userId:u.id, matchId:m.id, round:m.round,
+        pick: h>a?'1':h<a?'2':'X', homeGoals:h, awayGoals:a,
+        submittedAt: existing&&existing.submittedAt?existing.submittedAt:now,
+        locked: existing?existing.locked:false, points:null, result:null };
+    });
+    if(recs.length) await upsertChunks('predictions', recs.map(toDbPrediction), 'user_id,match_id');
+    recs.forEach(rec=>{
+      const ex = getPrediction(rec.userId, rec.matchId);
+      if(ex) Object.assign(ex, rec); else predictions.push(rec);
+    });
+    const affected = new Set([...resultsRows.map(x=>x.m.id), ...tipRows.map(x=>x.m.id)]);
+    for(const id of affected){ if(isFinished(core.matches.find(x=>x.id===id))) await rescoreMatch(id); }
+    render();
+    alert(`✅ Importen är klar: ${resultsRows.length} resultat och ${tipRows.length} tips.`);
+  }catch(err){
+    console.error(err);
+    alert('Importen avbröts: '+err.message);
+  }
+};
+
+// ---------- boot ----------
+const theme = currentTheme();
+if(theme){
+  document.documentElement.classList.add(theme);
+  const deco = document.createElement('div');
+  deco.id = 'hw-deco';
+  if(theme==='halloween'){
+    deco.innerHTML = '<span class="hw-web">🕸️</span>'
+      + '<span class="hw-float" style="left:6%;top:16%;animation-delay:0s">👻</span>'
+      + '<span class="hw-float" style="left:72%;top:8%;animation-delay:2s">🦇</span>'
+      + '<span class="hw-float" style="right:5%;top:58%;animation-delay:1s">🎃</span>'
+      + '<span class="hw-float" style="left:3%;top:74%;animation-delay:3s">🎃</span>'
+      + '<span class="hw-float" style="right:22%;top:84%;animation-delay:4s">👻</span>'
+      + '<span class="hw-float" style="left:48%;top:92%;animation-delay:5s">🦇</span>';
+  } else {
+    let flakes = '';
+    for(let i=0;i<16;i++){
+      const left = Math.round((i*100/16) + (i%3)*2);
+      const size = 14 + (i*7)%16;
+      const dur = 10 + (i*5)%9;
+      const delay = -((i*3)%12);
+      flakes += `<span class="snow" style="left:${left}%;font-size:${size}px;animation-duration:${dur}s;animation-delay:${delay}s">❄</span>`;
+    }
+    deco.innerHTML = flakes
+      + '<span class="hw-float" style="right:4%;top:60%;animation-delay:1s">🎄</span>'
+      + '<span class="hw-float" style="left:3%;top:76%;animation-delay:3s">🎁</span>'
+      + '<span class="hw-float" style="left:70%;top:10%;animation-delay:2s">⭐</span>';
+  }
+  document.body.appendChild(deco);
+}
+loadAll().then(()=>{ render(); if(loaded && !loadError) repairScores().then(n=>{ if(n) render(); }); });
+})();
+</script>
+</body>
+</html>
