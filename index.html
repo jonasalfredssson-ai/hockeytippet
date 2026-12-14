@@ -484,6 +484,30 @@ async function repairScores(){
   }
   return fix.length;
 }
+// ---------- spelschema (ligger på GitHub som schedule.json, inte i Supabase) ----------
+async function loadSchedule(){
+  let lastErr = null;
+  for(const url of ['/.netlify/functions/schedule', 'schedule.json?v='+Date.now()]){
+    try{
+      const res = await fetch(url, {cache:'no-store'});
+      if(!res.ok) throw new Error(url+' svarade '+res.status);
+      const j = await res.json();
+      const arr = Array.isArray(j) ? j : j.matches;
+      if(!Array.isArray(arr)) throw new Error('schedule.json har fel format');
+      return arr;
+    }catch(e){ lastErr = e; }
+  }
+  throw new Error('Kunde inte läsa spelschemat (schedule.json): '+(lastErr&&lastErr.message));
+}
+// ändringar av schemat (resultat, lås, nya/borttagna matcher) skrivs till GitHub via en Netlify-funktion
+async function scheduleWrite(ops){
+  const res = await fetch('/.netlify/functions/schedule-update', {
+    method:'POST', headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({code: ADMIN_CODE, ops})
+  });
+  const txt = await res.text();
+  if(!res.ok) throw new Error(txt || ('fel '+res.status));
+}
 async function loadAll(){
   loadError = null;
   if(NOT_CONFIGURED){
@@ -500,16 +524,15 @@ async function loadAll(){
       const { error: e1b } = await sb.from('app_settings').insert(settingsRow);
       if(e1b) throw e1b;
     }
-    const { data: matchRows, error: e2 } = await fetchAll('matches', ['round','match_date','id']);
-    if(e2) throw e2;
+    const scheduleRows = await loadSchedule();
     const { data: userRows, error: e3 } = await sb.from('participants').select('*').order('name');
     if(e3) throw e3;
     const { data: predRows, error: e4 } = await fetchAll('predictions', ['id']);
     if(e4) throw e4;
 
     core = {
-      teams: [...new Set([...(settingsRow.teams||[]), ...(matchRows||[]).flatMap(r=>[r.home_team, r.away_team])])].filter(Boolean).sort((a,b)=>a.localeCompare(b,'sv')),
-      matches: (matchRows||[]).map(fromDbMatch),
+      teams: [...new Set([...(settingsRow.teams||[]), ...scheduleRows.flatMap(r=>[r.homeTeam, r.awayTeam])])].filter(Boolean).sort((a,b)=>a.localeCompare(b,'sv')),
+      matches: scheduleRows.map(r=>Object.assign({homeScoreReg:null,awayScoreReg:null,homeScoreFinal:null,awayScoreFinal:null,wentToOT:false,manualLock:false,time:null}, r)),
       users: (userRows||[]).map(fromDbUser),
       settings: { scoring: settingsRow.scoring || DEFAULT_SETTINGS.scoring, lockTime: settingsRow.lock_time || '14:59', weekOverrides: settingsRow.week_overrides || {}, roundLocks: settingsRow.round_locks || {}, texts: settingsRow.texts || {}, rankingAdj: settingsRow.ranking_adj || {} }
     };
@@ -999,8 +1022,8 @@ setInterval(async ()=>{
     if(ts > remoteOthersLatest){ remoteOthersLatest = ts; refreshNavBadge(); }
   }catch(e){}
   try{
-    const { data: ms, error: e2 } = await sb.from('matches').select('round,match_date,home_score_reg,away_score_reg');
-    if(e2 || !ms || !ms.length) return;
+    const ms = (await loadSchedule()).map(m=>({round:m.round, match_date:m.date, home_score_reg:m.homeScoreReg, away_score_reg:m.awayScoreReg}));
+    if(!ms.length) return;
     const rounds = [...new Set(ms.map(m=>m.round))].sort((a,b)=>a-b);
     let cur = rounds[rounds.length-1];
     for(const r of rounds){ if(ms.some(m=>m.round===r && (m.home_score_reg==null || m.away_score_reg==null))){ cur = r; break; } }
@@ -1396,7 +1419,6 @@ function viewHem(){
   const idx = rounds.indexOf(round);
   const isCur = round===currentRound();
   const ms = matchesInRound(round);
-  const aheadList = rounds.slice(idx+1, idx+1+(window.__aheadCount||5)); // omgångarna efter den valda: tippa framåt
   return `
     <div class="pagehead">Hej ${u.name}!</div>
     <div class="subhead">${T('homeSub')}</div>
@@ -1418,18 +1440,8 @@ function viewHem(){
       <div id="rsb_${round}">${ms.length && ms.some(m=>!isLocked(m)) ? roundStatusBanner(round, ms) : ''}</div>
       ${ms.length ? roundSixBanner(round, u.id) : ''}
     </div>
-    ${aheadList.map(r=>{
-      const rms = matchesInRound(r);
-      return `<div class="card">
-        <div class="rtitle" style="margin-bottom:8px">${roundDateLabel(r)}</div>
-        ${rms.map(m=>matchBlock(m, u.id)).join('')}
-        <div id="rsb_${r}">${rms.some(m=>!isLocked(m)) ? roundStatusBanner(r, rms) : ''}</div>
-      </div>`;}).join('')}
-    ${idx+1+aheadList.length<rounds.length ? `<button class="bigbtn secondary" onclick="window.__aheadMore()">Visa fler kommande omgångar</button>` : ''}
   `;
 }
-window.__aheadCount = 5;
-window.__aheadMore = function(){ window.__aheadCount += 5; render(); };
 window.__homeRoundStep = function(d){
   const rounds = allRounds();
   const idx = rounds.indexOf(homeRoundCursor);
@@ -1816,8 +1828,7 @@ window.__addMatch = async function(){
   if(home===away){ alert('Hemmalag och bortalag kan inte vara samma.'); return; }
   const m = {id:uid('m'), round, homeTeam:home, awayTeam:away, date, time,
     homeScoreReg:null, awayScoreReg:null, homeScoreFinal:null, awayScoreFinal:null, wentToOT:false, manualLock:false};
-  const { error } = await sb.from('matches').insert(toDbMatch(m));
-  if(error){ alert('Kunde inte spara matchen: '+error.message); return; }
+  try{ await scheduleWrite([{op:'add', match:m}]); }catch(e){ alert('Kunde inte spara matchen: '+e.message); return; }
   core.matches.push(m); render();
 };
 window.__importCSV = async function(){
@@ -1832,8 +1843,7 @@ window.__importCSV = async function(){
       homeScoreReg:null, awayScoreReg:null, homeScoreFinal:null, awayScoreFinal:null, wentToOT:false, manualLock:false});
   });
   if(!newMatches.length){ alert('Hittade inga giltiga rader.'); return; }
-  const { error } = await sb.from('matches').insert(newMatches.map(toDbMatch));
-  if(error){ alert('Importen misslyckades: '+error.message); return; }
+  try{ await scheduleWrite(newMatches.map(m=>({op:'add', match:m}))); }catch(e){ alert('Importen misslyckades: '+e.message); return; }
   core.matches.push(...newMatches);
   document.getElementById('am_csv').value='';
   render();
@@ -1854,8 +1864,8 @@ window.__saveResult = async function(mid){
     home_score_final: hf===''?+h:+hf,
     away_score_final: af===''?+a:+af,
   };
-  const { error } = await sb.from('matches').update(patch).eq('id', mid);
-  if(error){ window.__resultStatus[mid] = 'error'; console.error(error); render(); return; }
+  try{ await scheduleWrite([{op:'patch', id:mid, fields:{homeScoreReg:patch.home_score_reg, awayScoreReg:patch.away_score_reg, wentToOT:patch.went_to_ot, homeScoreFinal:patch.home_score_final, awayScoreFinal:patch.away_score_final}}]); }
+  catch(error){ window.__resultStatus[mid] = 'error'; console.error(error); render(); return; }
   m.homeScoreReg = patch.home_score_reg;
   m.awayScoreReg = patch.away_score_reg;
   m.wentToOT = patch.went_to_ot;
@@ -1865,17 +1875,26 @@ window.__saveResult = async function(mid){
   await rescoreMatch(mid);
   render();
 };
+window.__syncNow = async function(dry){
+  const out = document.getElementById('sync_out');
+  const d = document.getElementById('sync_date').value;
+  out.textContent = 'Hämtar…';
+  try{
+    const res = await fetch('/.netlify/functions/shl-sync-now?code='+encodeURIComponent(ADMIN_CODE)+(dry?'&dry=1':'')+(d?'&date='+d:''));
+    const txt = await res.text();
+    out.textContent = txt;
+    if(res.ok && !dry){ await loadAll(); render(); const o2=document.getElementById('sync_out'); if(o2) o2.textContent = txt; }
+  }catch(e){ out.textContent = 'Kunde inte nå funktionen: '+e.message+' (fungerar bara på den publicerade Netlify-sidan)'; }
+};
 window.__toggleManualLock = async function(mid){
   const m = core.matches.find(x=>x.id===mid);
   const next = !m.manualLock;
-  const { error } = await sb.from('matches').update({manual_lock: next}).eq('id', mid);
-  if(error){ alert('Kunde inte spara: '+error.message); return; }
+  try{ await scheduleWrite([{op:'patch', id:mid, fields:{manualLock:next}}]); }catch(e){ alert('Kunde inte spara: '+e.message); return; }
   m.manualLock = next; render();
 };
 window.__deleteMatch = async function(mid){
   if(!confirm('Ta bort matchen? Eventuella tips för matchen behålls men kopplas till en borttagen match.')) return;
-  const { error } = await sb.from('matches').delete().eq('id', mid);
-  if(error){ alert('Kunde inte ta bort matchen: '+error.message); return; }
+  try{ await scheduleWrite([{op:'delete', id:mid}]); }catch(e){ alert('Kunde inte ta bort matchen: '+e.message); return; }
   core.matches = core.matches.filter(m=>m.id!==mid);
   render();
 };
@@ -1984,6 +2003,16 @@ function adminPoang(){
       <div class="subhead">Exempel med grundinställningen: exakt resultat ger ${s.home+s.away+s.winner} poäng, rätt vinnare men fel resultat ger ${s.winner} poäng, helt fel ger 0 poäng.</div>
       <button class="bigbtn secondary" onclick="window.__saveScoring()">Spara poängregler</button>
       <div class="banner info" style="margin-top:14px">Ändrade regler räknar om alla redan avgjorda matcher automatiskt.</div>
+    </div>
+    <div class="card">
+      <h2 style="font-size:16px;margin-bottom:10px">Automatiska resultat (SHL)</h2>
+      <div class="subhead" style="margin-top:-4px">Resultaten hämtas automatiskt från API-Hockey när matcherna är slut (tis/tors 21:00–22:39, lör 17:15–18:04 och 20:15–21:04). Här kan du provköra direkt. Varje körning med oavslutade matcher för valt datum kostar 1 av dina 100 dagliga API-anrop.</div>
+      <div class="formgrid">
+        <div><label>Speldag</label><input type="date" id="sync_date"></div>
+      </div>
+      <button class="bigbtn secondary" onclick="window.__syncNow(true)">Provkör (sparar inget)</button>
+      <button class="bigbtn secondary" style="margin-top:8px" onclick="window.__syncNow(false)">Hämta och spara resultat nu</button>
+      <pre id="sync_out" style="white-space:pre-wrap;font-size:12px;margin-top:10px"></pre>
     </div>
     <div class="card">
       <h2 style="font-size:16px;margin-bottom:10px">Spelstopp (reservtid)</h2>
@@ -2264,7 +2293,7 @@ window.importBackup = async function(input){
   if(!confirm(`Återställa ${data.users.length} deltagare, ${data.matches.length} matcher och ${data.predictions.length} tips från säkerhetskopian?\n\nRader med samma id skrivs över. Inget tas bort.`)) return;
   try{
     await upsertChunks('participants', data.users.map(u=>({id:u.id, name:u.name})), 'id');
-    await upsertChunks('matches', data.matches, 'id');
+    await scheduleWrite([{op:'replaceAll', matches:data.matches.map(fromDbMatch)}]);
     await upsertChunks('predictions', data.predictions, 'user_id,match_id');
     if(data.settings){
       const patch = {};
@@ -2357,13 +2386,12 @@ window.importExcel = async function(input){
   });
   if(!confirm(`Hittade ${parsed.length} matchrader i filen.\n\n• ${resultsRows.length} resultat\n• ${tipRows.length} tips\n• ${notFound} rader kunde inte kopplas till en match${unknownUsers.size?'\n• Okända namn (hoppas över): '+[...unknownUsers].join(', '):''}\n\nImportera? Befintliga resultat och tips för samma matcher skrivs över.`)) return;
   try{
-    for(const {m,h,a} of resultsRows){
-      const patch = { home_score_reg:h, away_score_reg:a,
-        home_score_final: m.wentToOT && m.homeScoreFinal!=null ? m.homeScoreFinal : h,
-        away_score_final: m.wentToOT && m.awayScoreFinal!=null ? m.awayScoreFinal : a };
-      const { error } = await sb.from('matches').update(patch).eq('id', m.id);
-      if(error) throw new Error('matches: '+error.message);
-      m.homeScoreReg = h; m.awayScoreReg = a; m.homeScoreFinal = patch.home_score_final; m.awayScoreFinal = patch.away_score_final;
+    {
+      const ops = resultsRows.map(({m,h,a})=>({op:'patch', id:m.id, fields:{ homeScoreReg:h, awayScoreReg:a,
+        homeScoreFinal: m.wentToOT && m.homeScoreFinal!=null ? m.homeScoreFinal : h,
+        awayScoreFinal: m.wentToOT && m.awayScoreFinal!=null ? m.awayScoreFinal : a }}));
+      if(ops.length) await scheduleWrite(ops);
+      resultsRows.forEach(({m,h,a},i)=>{ Object.assign(m, ops[i].fields); });
     }
     const recs = tipRows.map(({m,u,h,a})=>{
       const existing = getPrediction(u.id, m.id);
