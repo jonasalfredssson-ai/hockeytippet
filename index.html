@@ -1873,17 +1873,6 @@ window.__saveResult = async function(mid){
   await rescoreMatch(mid);
   render();
 };
-window.__syncNow = async function(dry){
-  const out = document.getElementById('sync_out');
-  const d = document.getElementById('sync_date').value;
-  out.textContent = 'Hämtar…';
-  try{
-    const res = await fetch('/.netlify/functions/shl-sync-now?code='+encodeURIComponent(ADMIN_CODE)+(dry?'&dry=1':'')+(d?'&date='+d:''));
-    const txt = await res.text();
-    out.textContent = txt;
-    if(res.ok && !dry){ await loadAll(); render(); const o2=document.getElementById('sync_out'); if(o2) o2.textContent = txt; }
-  }catch(e){ out.textContent = 'Kunde inte nå funktionen: '+e.message+' (fungerar bara på den publicerade Netlify-sidan)'; }
-};
 window.__toggleManualLock = async function(mid){
   const m = core.matches.find(x=>x.id===mid);
   const next = !m.manualLock;
@@ -2001,16 +1990,6 @@ function adminPoang(){
       <div class="subhead">Exempel med grundinställningen: exakt resultat ger ${s.home+s.away+s.winner} poäng, rätt vinnare men fel resultat ger ${s.winner} poäng, helt fel ger 0 poäng.</div>
       <button class="bigbtn secondary" onclick="window.__saveScoring()">Spara poängregler</button>
       <div class="banner info" style="margin-top:14px">Ändrade regler räknar om alla redan avgjorda matcher automatiskt.</div>
-    </div>
-    <div class="card">
-      <h2 style="font-size:16px;margin-bottom:10px">Automatiska resultat (SHL)</h2>
-      <div class="subhead" style="margin-top:-4px">Resultaten hämtas automatiskt från API-Hockey när matcherna är slut (tis/tors 21:00–22:39, lör 17:15–18:04 och 20:15–21:04). Här kan du provköra direkt. Varje körning med oavslutade matcher för valt datum kostar 1 av dina 100 dagliga API-anrop.</div>
-      <div class="formgrid">
-        <div><label>Speldag</label><input type="date" id="sync_date"></div>
-      </div>
-      <button class="bigbtn secondary" onclick="window.__syncNow(true)">Provkör (sparar inget)</button>
-      <button class="bigbtn secondary" style="margin-top:8px" onclick="window.__syncNow(false)">Hämta och spara resultat nu</button>
-      <pre id="sync_out" style="white-space:pre-wrap;font-size:12px;margin-top:10px"></pre>
     </div>
     <div class="card">
       <h2 style="font-size:16px;margin-bottom:10px">Spelstopp (reservtid)</h2>
