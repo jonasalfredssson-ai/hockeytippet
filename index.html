@@ -484,29 +484,53 @@ async function repairScores(){
   }
   return fix.length;
 }
-// ---------- spelschema (ligger på GitHub som schedule.json, inte i Supabase) ----------
-async function loadSchedule(){
-  let lastErr = null;
-  for(const url of ['/.netlify/functions/schedule', 'schedule.json?v='+Date.now()]){
-    try{
-      const res = await fetch(url, {cache:'no-store'});
-      if(!res.ok) throw new Error(url+' svarade '+res.status);
-      const j = await res.json();
-      const arr = Array.isArray(j) ? j : j.matches;
-      if(!Array.isArray(arr)) throw new Error('schedule.json har fel format');
-      return arr;
-    }catch(e){ lastErr = e; }
-  }
-  throw new Error('Kunde inte läsa spelschemat (schedule.json): '+(lastErr&&lastErr.message));
-}
-// ändringar av schemat (resultat, lås, nya/borttagna matcher) skrivs till GitHub via en Netlify-funktion
-async function scheduleWrite(ops){
-  const res = await fetch('/.netlify/functions/schedule-update', {
-    method:'POST', headers:{'Content-Type':'application/json'},
-    body: JSON.stringify({code: ADMIN_CODE, ops})
+// ---------- spelschema ----------
+// Lag, datum och starttider ligger som schedule.json på GitHub. Resultat, lås och admin-tillagda matcher
+// sparas i Supabase (tabellen matches) och läggs ovanpå schemat när sidan laddas.
+let scheduleIds = new Set();
+async function loadMatchesMerged(){
+  const res = await fetch('schedule.json?v='+Date.now(), {cache:'no-store'});
+  if(!res.ok) throw new Error('Kunde inte läsa spelschemat (schedule.json svarade '+res.status+')');
+  const j = await res.json();
+  const sched = Array.isArray(j) ? j : j.matches;
+  if(!Array.isArray(sched)) throw new Error('schedule.json har fel format');
+  scheduleIds = new Set(sched.map(m=>m.id));
+  const { data: rows, error } = await fetchAll('matches', ['round','match_date','id']);
+  if(error) throw error;
+  const byId = {}; (rows||[]).forEach(r=>{ byId[r.id] = fromDbMatch(r); });
+  const base = {homeScoreReg:null,awayScoreReg:null,homeScoreFinal:null,awayScoreFinal:null,wentToOT:false,manualLock:false,time:null};
+  const merged = sched.map(m=>{
+    const o = byId[m.id];
+    const r = Object.assign({}, base, m);
+    if(o){
+      ['homeScoreReg','awayScoreReg','homeScoreFinal','awayScoreFinal','wentToOT','manualLock'].forEach(k=>{ r[k] = o[k]; });
+    }
+    return r;
   });
-  const txt = await res.text();
-  if(!res.ok) throw new Error(txt || ('fel '+res.status));
+  (rows||[]).forEach(r=>{ if(!scheduleIds.has(r.id)) merged.push(Object.assign({}, base, byId[r.id])); });
+  return merged;
+}
+// ändringar av resultat, lås och matcher sparas i Supabase
+async function scheduleWrite(ops){
+  const rowFor = (m)=>{ const row = toDbMatch(m); if(scheduleIds.has(m.id)) delete row.match_time; return row; };
+  const upserts = [];
+  for(const o of ops){
+    if(o.op==='add') upserts.push(rowFor(o.match));
+    else if(o.op==='patch'){
+      const m = core.matches.find(x=>x.id===o.id); if(!m) throw new Error('Matchen hittades inte');
+      upserts.push(rowFor(Object.assign({}, m, o.fields)));
+    }
+    else if(o.op==='replaceAll') o.matches.forEach(m=>upserts.push(rowFor(m)));
+    else if(o.op==='delete'){
+      if(scheduleIds.has(o.id)) throw new Error('Matcher från spelschemat (schedule.json) kan inte tas bort här.');
+      const { error } = await sb.from('matches').delete().eq('id', o.id);
+      if(error) throw new Error(error.message);
+    }
+  }
+  if(upserts.length){
+    const { error } = await sb.from('matches').upsert(upserts, {onConflict:'id'});
+    if(error) throw new Error(error.message);
+  }
 }
 async function loadAll(){
   loadError = null;
@@ -524,7 +548,7 @@ async function loadAll(){
       const { error: e1b } = await sb.from('app_settings').insert(settingsRow);
       if(e1b) throw e1b;
     }
-    const scheduleRows = await loadSchedule();
+    const scheduleRows = await loadMatchesMerged();
     const { data: userRows, error: e3 } = await sb.from('participants').select('*').order('name');
     if(e3) throw e3;
     const { data: predRows, error: e4 } = await fetchAll('predictions', ['id']);
@@ -532,7 +556,7 @@ async function loadAll(){
 
     core = {
       teams: [...new Set([...(settingsRow.teams||[]), ...scheduleRows.flatMap(r=>[r.homeTeam, r.awayTeam])])].filter(Boolean).sort((a,b)=>a.localeCompare(b,'sv')),
-      matches: scheduleRows.map(r=>Object.assign({homeScoreReg:null,awayScoreReg:null,homeScoreFinal:null,awayScoreFinal:null,wentToOT:false,manualLock:false,time:null}, r)),
+      matches: scheduleRows,
       users: (userRows||[]).map(fromDbUser),
       settings: { scoring: settingsRow.scoring || DEFAULT_SETTINGS.scoring, lockTime: settingsRow.lock_time || '14:59', weekOverrides: settingsRow.week_overrides || {}, roundLocks: settingsRow.round_locks || {}, texts: settingsRow.texts || {}, rankingAdj: settingsRow.ranking_adj || {} }
     };
@@ -1020,7 +1044,7 @@ setInterval(async ()=>{
     if(ts > remoteOthersLatest){ remoteOthersLatest = ts; refreshNavBadge(); }
   }catch(e){}
   try{
-    const ms = (await loadSchedule()).map(m=>({round:m.round, match_date:m.date, home_score_reg:m.homeScoreReg, away_score_reg:m.awayScoreReg}));
+    const ms = (await loadMatchesMerged()).map(m=>({round:m.round, match_date:m.date, home_score_reg:m.homeScoreReg, away_score_reg:m.awayScoreReg}));
     if(!ms.length) return;
     const rounds = [...new Set(ms.map(m=>m.round))].sort((a,b)=>a-b);
     let cur = rounds[rounds.length-1];
@@ -1783,7 +1807,7 @@ function adminRoundProgress(r){
 function adminMatchRow(m){
   const fin = isFinished(m);
   const status = window.__resultStatus[m.id];
-  const statusTxt = status==='saving' ? '💾 Sparar…' : status==='error' ? '⚠️ Fel' : (fin ? '✅ Sparat' : '');
+  const statusTxt = status==='saving' ? '💾 Sparar…' : status==='error' ? '⚠️ Fel: '+((window.__resultErr&&window.__resultErr[m.id])||'okänt') : (fin ? '✅ Sparat' : '');
   return `
     <div class="rowline admin-match ${fin?'res-done':(status==='error'?'res-error':'res-missing')}">
       <div>
@@ -1863,7 +1887,7 @@ window.__saveResult = async function(mid){
     away_score_final: af===''?+a:+af,
   };
   try{ await scheduleWrite([{op:'patch', id:mid, fields:{homeScoreReg:patch.home_score_reg, awayScoreReg:patch.away_score_reg, wentToOT:patch.went_to_ot, homeScoreFinal:patch.home_score_final, awayScoreFinal:patch.away_score_final}}]); }
-  catch(error){ window.__resultStatus[mid] = 'error'; console.error(error); render(); return; }
+  catch(error){ window.__resultStatus[mid] = 'error'; (window.__resultErr = window.__resultErr||{})[mid] = String(error.message||error).slice(0,160); console.error(error); render(); return; }
   m.homeScoreReg = patch.home_score_reg;
   m.awayScoreReg = patch.away_score_reg;
   m.wentToOT = patch.went_to_ot;
