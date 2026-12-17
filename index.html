@@ -626,6 +626,18 @@ function currentRound(){
   }
   return rs[rs.length-1];
 }
+// Omgången som Hem öppnar på: den med dagens datum (eller nästa speldag), även om en äldre omgång saknar resultat
+function todayRound(){
+  const d = new Date();
+  const today = d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+  const rs = allRounds();
+  for(const r of rs){
+    const ms = matchesInRound(r);
+    if(ms.length && ms.every(m=>m.date>=today) ) return r;
+    if(ms.some(m=>m.date>=today)) return r;
+  }
+  return currentRound();
+}
 function getPrediction(userId, matchId){ return predictions.find(p=>p.userId===userId && p.matchId===matchId); }
 function userById(id){ return (core.users||[]).find(u=>u.id===id); }
 
@@ -1358,8 +1370,8 @@ function viewVeckans(){
 }
 // ---------- Nedräkning till nästa spelstopp ----------
 function nextDeadlineInfo(userId){
-  // räknar alltid mot den aktuella omgången, dvs. första omgången som inte är rättad
-  const round = currentRound();
+  // räknar mot omgången med dagens datum (eller nästa speldag)
+  const round = todayRound();
   const ms = matchesInRound(round);
   if(!ms.length || ms.every(isFinished)) return null;   // säsongen klar
   const open = ms.filter(m=>!isLocked(m));
@@ -1436,10 +1448,10 @@ function viewHem(){
   const u = userById(me.userId);
   const st = userStats(u.id);
   const rounds = allRounds();
-  if(homeRoundCursor==null) homeRoundCursor = currentRound();
+  if(homeRoundCursor==null) homeRoundCursor = todayRound();
   const round = homeRoundCursor;
   const idx = rounds.indexOf(round);
-  const isCur = round===currentRound();
+  const isCur = round===todayRound();
   const ms = matchesInRound(round);
   return `
     <div class="pagehead">Hej ${u.name}!</div>
