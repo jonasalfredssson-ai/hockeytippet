@@ -503,11 +503,16 @@ async function loadMatchesMerged(){
     const o = byId[m.id];
     const r = Object.assign({}, base, m);
     if(o){
-      ['homeScoreReg','awayScoreReg','homeScoreFinal','awayScoreFinal','wentToOT','manualLock'].forEach(k=>{ r[k] = o[k]; });
+      // ett resultat i Supabase ersätter schemats; tomma rader får aldrig radera resultat som finns i schedule.json
+      if(o.homeScoreReg!=null && o.awayScoreReg!=null){
+        ['homeScoreReg','awayScoreReg','homeScoreFinal','awayScoreFinal','wentToOT'].forEach(k=>{ r[k] = o[k]; });
+      }
+      if(!(r.homeScoreReg!=null && r.awayScoreReg!=null)) r.manualLock = o.manualLock;
     }
     return r;
   });
-  (rows||[]).forEach(r=>{ if(!scheduleIds.has(r.id)) merged.push(Object.assign({}, base, byId[r.id])); });
+  // bara matcher som lagts till i Admin (id börjar på x_) läggs till; gamla rader i tabellen från tidigare säsong ignoreras
+  (rows||[]).forEach(r=>{ if(!scheduleIds.has(r.id) && /^x_/.test(r.id)) merged.push(Object.assign({}, base, byId[r.id])); });
   return merged;
 }
 // ändringar av resultat, lås och matcher sparas i Supabase
@@ -625,18 +630,6 @@ function currentRound(){
     if(matchesInRound(r).some(m=>!isFinished(m))) return r;
   }
   return rs[rs.length-1];
-}
-// Omgången som Hem öppnar på: den med dagens datum (eller nästa speldag), även om en äldre omgång saknar resultat
-function todayRound(){
-  const d = new Date();
-  const today = d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
-  const rs = allRounds();
-  for(const r of rs){
-    const ms = matchesInRound(r);
-    if(ms.length && ms.every(m=>m.date>=today) ) return r;
-    if(ms.some(m=>m.date>=today)) return r;
-  }
-  return currentRound();
 }
 function getPrediction(userId, matchId){ return predictions.find(p=>p.userId===userId && p.matchId===matchId); }
 function userById(id){ return (core.users||[]).find(u=>u.id===id); }
@@ -1370,8 +1363,8 @@ function viewVeckans(){
 }
 // ---------- Nedräkning till nästa spelstopp ----------
 function nextDeadlineInfo(userId){
-  // räknar mot omgången med dagens datum (eller nästa speldag)
-  const round = todayRound();
+  // räknar mot den aktuella omgången, dvs. första omgången där inte alla matcher har slutresultat
+  const round = currentRound();
   const ms = matchesInRound(round);
   if(!ms.length || ms.every(isFinished)) return null;   // säsongen klar
   const open = ms.filter(m=>!isLocked(m));
@@ -1448,10 +1441,10 @@ function viewHem(){
   const u = userById(me.userId);
   const st = userStats(u.id);
   const rounds = allRounds();
-  if(homeRoundCursor==null) homeRoundCursor = todayRound();
+  if(homeRoundCursor==null) homeRoundCursor = currentRound();
   const round = homeRoundCursor;
   const idx = rounds.indexOf(round);
-  const isCur = round===todayRound();
+  const isCur = round===currentRound();
   const ms = matchesInRound(round);
   return `
     <div class="pagehead">Hej ${u.name}!</div>
@@ -1860,7 +1853,7 @@ window.__addMatch = async function(){
   const time = document.getElementById('am_time').value || null;
   if(!date){ alert('Ange ett datum.'); return; }
   if(home===away){ alert('Hemmalag och bortalag kan inte vara samma.'); return; }
-  const m = {id:uid('m'), round, homeTeam:home, awayTeam:away, date, time,
+  const m = {id:uid('x'), round, homeTeam:home, awayTeam:away, date, time,
     homeScoreReg:null, awayScoreReg:null, homeScoreFinal:null, awayScoreFinal:null, wentToOT:false, manualLock:false};
   try{ await scheduleWrite([{op:'add', match:m}]); }catch(e){ alert('Kunde inte spara matchen: '+e.message); return; }
   core.matches.push(m); render();
@@ -1873,7 +1866,7 @@ window.__importCSV = async function(){
     const parts = line.split(';').map(s=>s.trim());
     if(parts.length<4) return;
     const [round, home, away, date, time] = parts;
-    newMatches.push({id:uid('m'), round:+round, homeTeam:home, awayTeam:away, date, time:(/^\d{1,2}:\d{2}$/.test(time||'')?time.padStart(5,'0'):null),
+    newMatches.push({id:uid('x'), round:+round, homeTeam:home, awayTeam:away, date, time:(/^\d{1,2}:\d{2}$/.test(time||'')?time.padStart(5,'0'):null),
       homeScoreReg:null, awayScoreReg:null, homeScoreFinal:null, awayScoreFinal:null, wentToOT:false, manualLock:false});
   });
   if(!newMatches.length){ alert('Hittade inga giltiga rader.'); return; }
