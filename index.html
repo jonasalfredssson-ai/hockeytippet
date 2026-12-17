@@ -595,10 +595,8 @@ function roundDateLabel(round){
 }
 function currentRound(){
   const rs = allRounds();
-  // aktuell omgång = första omgången med en match som går att tippa (spelstoppet har inte gått)
-  for(const r of rs){
-    if(matchesInRound(r).some(m=>!isLocked(m))) return r;
-  }
+  // aktuell omgång = första omgången där någon match saknar slutresultat. Omgången förblir aktuell
+  // (och visas som "pågår") när matcherna startat och spelstoppet gått, tills ALLA matcher har resultat.
   for(const r of rs){
     if(matchesInRound(r).some(m=>!isFinished(m))) return r;
   }
@@ -1367,10 +1365,10 @@ function deadlineBanner(userId){
   if(!info) return '';
   if(info.started){
     return `<div class="card cd-card cd-live">
-      <div class="cd-label">🏒 Matcherna har startat</div>
+      <div class="cd-label">🏒 Omgången pågår</div>
       <div class="cd-time cd-live-txt">Pågår</div>
       <div class="cd-sub">${roundDateLabel(info.round)} · senaste spelstopp kl ${hhmm(info.deadline)}</div>
-      <div class="cd-status">Nedräkningen fortsätter när resultaten är inlagda.</div>
+      <div class="cd-status">Nästa omgång visas när alla matcher har fått sitt slutresultat.</div>
     </div>`;
   }
   const left = info.deadline.getTime() - Date.now();
