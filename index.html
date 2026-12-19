@@ -135,6 +135,7 @@ select.roundsel{background:var(--surface);color:var(--text);border:1px solid var
 .banner.warn{background:rgba(242,183,5,.13);color:var(--accent);border:1px solid rgba(242,183,5,.35);}
 .banner.bad{background:rgba(232,85,59,.13);color:var(--bad);border:1px solid rgba(232,85,59,.35);}
 .banner.ok{background:rgba(51,199,123,.13);color:var(--good);border:1px solid rgba(51,199,123,.35);}
+.blurred{filter:blur(7px);user-select:none;pointer-events:none;display:inline-block}
 .banner.info{background:rgba(79,195,247,.1);color:var(--ice);border:1px solid rgba(79,195,247,.3);}
 
 table{width:100%;border-collapse:collapse;font-size:14px;}
@@ -631,6 +632,7 @@ function currentRound(){
   }
   return rs[rs.length-1];
 }
+function blurOn(){ return !!((core.settings.texts||{}).blurTips); }
 function getPrediction(userId, matchId){ return predictions.find(p=>p.userId===userId && p.matchId===matchId); }
 function userById(id){ return (core.users||[]).find(u=>u.id===id); }
 
@@ -886,7 +888,7 @@ const TEXT_DEFS = [
   {key:'gateQuestion',label:'Fråga på startsidan (välj namn)', def:'Vem tippar?'},
   {key:'homeSub',     label:'Undertext på Hem',               def:'Här är läget i tippningsligan just nu.'},
   {key:'weekSub',     label:'Undertext på Veckans',           def:'Utmärkelserna räknas om varje vecka, från måndag till söndag, utifrån de matcher som spelats och har resultat inlagda.'},
-  {key:'othersSub',   label:'Undertext på Andras tips',        def:'Här ser du direkt vad andra har tippat.'}
+  {key:'othersSub',   label:'Undertext på Andras tips',        def:'Här ser du direkt vad andra har tippat, för varje match de redan sparat sitt tips på.'}
 ];
 function T(key){
   const t = (core && core.settings && core.settings.texts) || {};
@@ -1575,6 +1577,7 @@ function viewAndra(){
       <div class="rtitle">${roundDateLabel(round)}${isCur?' (aktuell)':''}</div>
       <button class="iconbtn" ${idx>=rounds.length-1?'disabled':''} onclick="window.__andraRoundStep(1)">Nästa →</button>
     </div>
+    ${blurOn()?'<div class="banner info">🙈 Tipsen är dolda tills admin stänger av Blurra. Dina egna tips syns, och färdigspelade matcher visas som vanligt.</div>':''}
     ${ms.length? ms.map(m=>othersMatchBlock(m)).join('') : '<div class="card"><div class="banner info">Inga matcher i den här omgången.</div></div>'}
   `;
 }
@@ -1595,6 +1598,7 @@ function othersMatchBlock(m){
         ${(core.users||[]).map(u=>{
           const p = getPrediction(u.id, m.id);
           if(!p) return `<tr><td>${u.name}</td><td style="color:var(--muted)">Har inte tippat än</td>${finished?'<td>–</td>':''}</tr>`;
+          if(blurOn() && !finished && u.id!==(me&&me.userId)) return `<tr><td>${escHtml(u.name)}</td><td><span class="blurred">3–1 (1)</span></td></tr>`; // riktiga tipset skrivs aldrig ut i sidan
           const isNew = othersSeenBefore!=null && me && u.id!==me.userId && p.submittedAt && p.submittedAt > othersSeenBefore;
           return `<tr${isNew?' class="tip-new"':''}><td>${escHtml(u.name)}${isNew?' <span class="row-star" title="Nytt tips">★</span>':''}</td><td>${p.homeGoals}–${p.awayGoals} (${p.pick})</td>${finished?`<td>${p.points==null?'–':p.points}${p.result==='exact'?' 🎯':''}</td>`:''}</tr>`;
         }).join('')}
@@ -1928,8 +1932,11 @@ function adminUsers(){
       <h2 style="font-size:16px;margin-bottom:6px">Deltagare</h2>
       ${(core.users||[]).map(u=>`
         <div class="rowline">
-          <span>${u.name} <span class="chip">${u.id}</span></span>
-          <button class="smallbtn danger" onclick="window.__removeUser('${u.id}')">Ta bort</button>
+          <span>${escHtml(u.name)} <span class="chip">${u.id}</span></span>
+          <span style="display:flex;gap:8px">
+            <button class="smallbtn" onclick="window.__renameUser('${u.id}')">Ändra</button>
+            <button class="smallbtn danger" onclick="window.__removeUser('${u.id}')">Ta bort</button>
+          </span>
         </div>`).join('') || '<div class="banner info">Inga deltagare ännu.</div>'}
     </div>
   `;
@@ -1943,6 +1950,17 @@ window.__addUser = async function(){
   if(error){ alert('Kunde inte lägga till deltagaren: '+error.message); return; }
   core.users.push({id:u.id, name:u.name}); render();
 };
+window.__renameUser = async function(id){
+  const u = (core.users||[]).find(x=>x.id===id); if(!u) return;
+  const input = prompt('Nytt namn för deltagaren:', u.name);
+  if(input===null) return;
+  const name = input.trim();
+  if(!name || name===u.name) return;
+  if((core.users||[]).some(x=>x.id!==id && x.name.trim().toLowerCase()===name.toLowerCase())){ alert('Det finns redan en deltagare som heter så.'); return; }
+  const { error } = await sb.from('participants').update({name}).eq('id', id);
+  if(error){ alert('Kunde inte ändra namnet: '+error.message); return; }
+  u.name = name; render();   // tips och poäng följer med, eftersom de hör till deltagarens id
+};
 window.__removeUser = async function(id){
   if(!confirm('Ta bort deltagaren? Deras tidigare tips sparas men syns inte längre i namnlistan.')) return;
   const { error } = await sb.from('participants').delete().eq('id', id);
@@ -1953,7 +1971,16 @@ window.__removeUser = async function(id){
 
 function adminTips(){
   const sorted = [...predictions].sort((a,b)=>(b.submittedAt||0)-(a.submittedAt||0));
+  const bl = blurOn();
   return `
+    <div class="card">
+      <h2 style="font-size:16px;margin-bottom:6px">Blurra andras tips</h2>
+      <div class="subhead" style="margin-top:0">När Blurra är på syns inte vad de andra har tippat på sidan "Andras tips". Var och en ser sina egna tips, och färdigspelade matcher visas som vanligt.</div>
+      <div style="display:flex;align-items:center;gap:14px;margin-top:10px;flex-wrap:wrap">
+        <button class="bigbtn${bl?'':' secondary'}" style="width:auto;padding:12px 26px" onclick="window.__toggleBlur()">🙈 Blurra: ${bl?'PÅ':'AV'}</button>
+        <span style="color:var(--muted);font-size:14px">${bl?'Klicka för att stänga av':'Klicka för att slå på'}</span>
+      </div>
+    </div>
     <div class="card">
       <h2 style="font-size:16px;margin-bottom:10px">Alla inskickade tips (${sorted.length})</h2>
       <div class="subhead" style="margin-top:-4px">Ändra siffrorna och tryck Spara om någon skrivit fel — poängen räknas om automatiskt om matchen redan är avgjord.</div>
@@ -2215,11 +2242,19 @@ function adminTexter(){
     <div id="tx_status" class="subhead" style="margin-top:10px;text-align:center"></div>
   `;
 }
+window.__toggleBlur = async function(){
+  const prev = core.settings.texts || {};
+  const texts = Object.assign({}, prev, {blurTips: !prev.blurTips});
+  const { error } = await sb.from('app_settings').update({texts}).eq('id','main');
+  if(error){ alert('Kunde inte spara: '+error.message); return; }
+  core.settings.texts = texts; render();
+};
 window.__saveTexts = async function(){
   const texts = {};
   TEXT_DEFS.forEach(d=>{ const v = document.getElementById('tx_'+d.key).value.trim(); if(v) texts[d.key] = v; });
   texts.announce = document.getElementById('tx_announce').value.trim();
   const prev = core.settings.texts || {};
+  texts.blurTips = !!prev.blurTips;   // Blurra-läget ska inte nollställas när texter sparas
   if(announceDurSel===0){ texts.announceOn = false; texts.announceUntil = null; }
   else if(announceDurSel){ texts.announceOn = true; texts.announceUntil = dayKeyOffset(announceDurSel-1); }
   else { texts.announceOn = !!prev.announceOn; texts.announceUntil = prev.announceUntil || null; }
