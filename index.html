@@ -1577,7 +1577,6 @@ function viewAndra(){
       <div class="rtitle">${roundDateLabel(round)}${isCur?' (aktuell)':''}</div>
       <button class="iconbtn" ${idx>=rounds.length-1?'disabled':''} onclick="window.__andraRoundStep(1)">Nästa →</button>
     </div>
-    ${blurOn()?'<div class="banner info">🙈 Tipsen är dolda tills admin stänger av Blurra. Dina egna tips syns, och färdigspelade matcher visas som vanligt.</div>':''}
     ${ms.length? ms.map(m=>othersMatchBlock(m)).join('') : '<div class="card"><div class="banner info">Inga matcher i den här omgången.</div></div>'}
   `;
 }
