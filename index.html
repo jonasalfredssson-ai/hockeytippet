@@ -1132,7 +1132,7 @@ function matchBlock(m, userId){
   const existing = getPrediction(userId, m.id);
   const adminFrozen = !!(existing && existing.locked);
   const dt = matchDateTime(m);
-  const dateLbl = dt.toLocaleDateString('sv-SE',{weekday:'short', day:'numeric', month:'short'}) + (m.time?' kl '+m.time:'');
+  const dateLbl = dt.toLocaleDateString('sv-SE',{weekday:'short', day:'numeric', month:'short'}) + (m.time?' kl '+m.time:'') + (m.tv && !finished ? ' · 📺 '+escHtml(m.tv) : '');
 
   let body = '';
   let fillClass = '';
