@@ -1481,7 +1481,7 @@ function viewHem(){
       <button class="iconbtn" ${idx>=rounds.length-1?'disabled':''} onclick="window.__homeRoundStep(1)">Nästa →</button>
     </div>
     <div class="card">
-      <div class="subhead" style="margin-top:-4px">${ms.length ? '🔒 Spelstopp '+deadlineDayLabel(matchDateTime(ms[0]))+' kl '+hhmm(matchDateTime(ms[0]))+' · varje match stänger när den startar · sparas automatiskt' : ''}</div>
+      <div class="subhead" style="margin-top:-4px">${ms.length ? '🔒 Spelstopp '+deadlineDayLabel(matchDateTime(ms[0]))+' kl '+hhmm(matchDateTime(ms[0]))+' · varje match stänger när den startar' : ''}</div>
       ${ms.length? ms.map(m=>matchBlock(m, u.id)).join('') : '<div class="banner info">Inga matcher inlagda i den här omgången ännu.</div>'}
       <div id="rsb_${round}">${ms.length && ms.some(m=>!isLocked(m)) ? roundStatusBanner(round, ms) : ''}</div>
       ${ms.length ? roundSixBanner(round, u.id) : ''}
