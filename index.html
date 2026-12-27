@@ -276,6 +276,8 @@ html.jul #hw-deco{display:block;}
 .cd-card{text-align:center;border-top:4px solid var(--accent);margin-bottom:18px;}
 .cd-card.cd-ok{border-top-color:var(--good);}
 .cd-card.cd-urgent{border-top-color:var(--bad);}
+.cd-card{position:relative;}
+.tvlink{position:absolute;top:10px;right:12px;font-size:11px;font-weight:600;padding:3px 8px;border-radius:8px;background:rgba(40,110,220,.12);color:#2a6fd6;text-decoration:none;}
 .cd-label{font-size:12px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;}
 .cd-time{font-family:'Oswald',sans-serif;font-size:44px;font-weight:600;color:var(--accent);line-height:1.1;margin:4px 0;font-variant-numeric:tabular-nums;}
 .cd-card.cd-urgent .cd-time{color:var(--bad);}
@@ -632,7 +634,22 @@ function currentRound(){
   }
   return rs[rs.length-1];
 }
-function blurOn(){ return !!((core.settings.texts||{}).blurTips); }
+function blurMode(){
+  const t = core.settings.texts||{};
+  if(t.blurMode==='on'||t.blurMode==='off'||t.blurMode==='auto') return t.blurMode;
+  return t.blurTips ? 'on' : 'auto';
+}
+// Auto: andras tips blurras från kl 23:00 på senaste matchdagen före matchen, tills matchen startar
+function blurFor(m){
+  const mode = blurMode();
+  if(mode==='on') return true;
+  if(mode==='off') return false;
+  const now = Date.now();
+  if(now >= matchDateTime(m).getTime()) return false;
+  const days = [...new Set((core.matches||[]).map(x=>x.date))].filter(d=>d<m.date).sort();
+  if(!days.length) return false;
+  return now >= new Date(days[days.length-1]+'T23:00:00').getTime();
+}
 function getPrediction(userId, matchId){ return predictions.find(p=>p.userId===userId && p.matchId===matchId); }
 function userById(id){ return (core.users||[]).find(u=>u.id===id); }
 
@@ -1396,7 +1413,7 @@ function deadlineBanner(userId){
   if(!info) return '';
   if(info.started){
     return `<div class="card cd-card cd-live">
-      <div class="cd-label">🏒 Omgången pågår</div>
+      <a class="tvlink" href="https://www.tv.nu/sport/ishockey/liga/shl" target="_blank" rel="noopener">📺 TV</a><div class="cd-label">🏒 Omgången pågår</div>
       <div class="cd-time cd-live-txt">Pågår</div>
       <div class="cd-sub">${roundDateLabel(info.round)} · senaste spelstopp kl ${hhmm(info.deadline)}</div>
       <div class="cd-status">Nästa omgång visas när alla matcher har fått sitt slutresultat.</div>
@@ -1408,7 +1425,7 @@ function deadlineBanner(userId){
   const cls = n===0 ? 'cd-ok' : (urgent ? 'cd-urgent' : 'cd-warn');
   const first = info.untipped[0] || info.matches[0];
   return `<div class="card cd-card ${cls}">
-    <div class="cd-label">⏰ Nästa spelstopp om</div>
+    <a class="tvlink" href="https://www.tv.nu/sport/ishockey/liga/shl" target="_blank" rel="noopener">📺 TV</a><div class="cd-label">⏰ Nästa spelstopp om</div>
     <div class="cd-time" id="dl-countdown" data-deadline="${info.deadline.getTime()}">${formatCountdown(left)}</div>
     <div class="cd-sub">${roundDateLabel(info.round)} spelstopp kl ${hhmm(info.deadline)}</div>
     ${n>0
@@ -1597,7 +1614,7 @@ function othersMatchBlock(m){
         ${(core.users||[]).map(u=>{
           const p = getPrediction(u.id, m.id);
           if(!p) return `<tr><td>${u.name}</td><td style="color:var(--muted)">Har inte tippat än</td>${finished?'<td>–</td>':''}</tr>`;
-          if(blurOn() && !finished && u.id!==(me&&me.userId)) return `<tr><td>${escHtml(u.name)}</td><td><span class="blurred">3–1 (1)</span></td></tr>`; // riktiga tipset skrivs aldrig ut i sidan
+          if(blurFor(m) && !finished && u.id!==(me&&me.userId)) return `<tr><td>${escHtml(u.name)}</td><td><span class="blurred">3–1 (1)</span></td></tr>`; // riktiga tipset skrivs aldrig ut i sidan
           const isNew = othersSeenBefore!=null && me && u.id!==me.userId && p.submittedAt && p.submittedAt > othersSeenBefore;
           return `<tr${isNew?' class="tip-new"':''}><td>${escHtml(u.name)}${isNew?' <span class="row-star" title="Nytt tips">★</span>':''}</td><td>${p.homeGoals}–${p.awayGoals} (${p.pick})</td>${finished?`<td>${p.points==null?'–':p.points}${p.result==='exact'?' 🎯':''}</td>`:''}</tr>`;
         }).join('')}
@@ -1970,14 +1987,15 @@ window.__removeUser = async function(id){
 
 function adminTips(){
   const sorted = [...predictions].sort((a,b)=>(b.submittedAt||0)-(a.submittedAt||0));
-  const bl = blurOn();
+  const bm = blurMode();
+  const bmLbl = {auto:'AUTO',on:'PÅ',off:'AV'}[bm];
   return `
     <div class="card">
       <h2 style="font-size:16px;margin-bottom:6px">Blurra andras tips</h2>
-      <div class="subhead" style="margin-top:0">När Blurra är på syns inte vad de andra har tippat på sidan "Andras tips". Var och en ser sina egna tips, och färdigspelade matcher visas som vanligt.</div>
+      <div class="subhead" style="margin-top:0">Andras tips blurras automatiskt från kl 23:00 kvällen före en matchdag, och visas igen när just den matchen startar. Du kan själv tvinga Blurra PÅ (alltid blurrat) eller AV (alltid synligt). Var och en ser alltid sina egna tips, och färdigspelade matcher visas som vanligt.</div>
       <div style="display:flex;align-items:center;gap:14px;margin-top:10px;flex-wrap:wrap">
-        <button class="bigbtn${bl?'':' secondary'}" style="width:auto;padding:12px 26px" onclick="window.__toggleBlur()">🙈 Blurra: ${bl?'PÅ':'AV'}</button>
-        <span style="color:var(--muted);font-size:14px">${bl?'Klicka för att stänga av':'Klicka för att slå på'}</span>
+        <button class="bigbtn${bm==='auto'?' secondary':''}" style="width:auto;padding:12px 26px" onclick="window.__toggleBlur()">🙈 Blurra: ${bmLbl}</button>
+        <span style="color:var(--muted);font-size:14px">${bm==='auto'?'Följer klockan. Klicka för PÅ':bm==='on'?'Alltid blurrat. Klicka för AV':'Alltid synligt. Klicka för AUTO'}</span>
       </div>
     </div>
     <div class="card">
@@ -2243,7 +2261,7 @@ function adminTexter(){
 }
 window.__toggleBlur = async function(){
   const prev = core.settings.texts || {};
-  const texts = Object.assign({}, prev, {blurTips: !prev.blurTips});
+  const texts = Object.assign({}, prev, {blurMode: ({auto:'on',on:'off',off:'auto'})[blurMode()], blurTips: false});
   const { error } = await sb.from('app_settings').update({texts}).eq('id','main');
   if(error){ alert('Kunde inte spara: '+error.message); return; }
   core.settings.texts = texts; render();
@@ -2253,7 +2271,7 @@ window.__saveTexts = async function(){
   TEXT_DEFS.forEach(d=>{ const v = document.getElementById('tx_'+d.key).value.trim(); if(v) texts[d.key] = v; });
   texts.announce = document.getElementById('tx_announce').value.trim();
   const prev = core.settings.texts || {};
-  texts.blurTips = !!prev.blurTips;   // Blurra-läget ska inte nollställas när texter sparas
+  texts.blurMode = blurMode(); texts.blurTips = false;   // Blurra-läget ska inte nollställas när texter sparas
   if(announceDurSel===0){ texts.announceOn = false; texts.announceUntil = null; }
   else if(announceDurSel){ texts.announceOn = true; texts.announceUntil = dayKeyOffset(announceDurSel-1); }
   else { texts.announceOn = !!prev.announceOn; texts.announceUntil = prev.announceUntil || null; }
