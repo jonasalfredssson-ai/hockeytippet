@@ -639,16 +639,13 @@ function blurMode(){
   if(t.blurMode==='on'||t.blurMode==='off'||t.blurMode==='auto') return t.blurMode;
   return t.blurTips ? 'on' : 'auto';
 }
-// Auto: andras tips blurras från kl 23:00 på senaste matchdagen före matchen, tills matchen startar
+// Auto: andras tips blurras när alla tidigare omgångar har fått alla slutresultat, tills matchen startar
 function blurFor(m){
   const mode = blurMode();
   if(mode==='on') return true;
   if(mode==='off') return false;
-  const now = Date.now();
-  if(now >= matchDateTime(m).getTime()) return false;
-  const days = [...new Set((core.matches||[]).map(x=>x.date))].filter(d=>d<m.date).sort();
-  if(!days.length) return false;
-  return now >= new Date(days[days.length-1]+'T23:00:00').getTime();
+  if(Date.now() >= matchDateTime(m).getTime()) return false;
+  return !(core.matches||[]).some(x=>x.round<m.round && !isFinished(x));
 }
 function getPrediction(userId, matchId){ return predictions.find(p=>p.userId===userId && p.matchId===matchId); }
 function userById(id){ return (core.users||[]).find(u=>u.id===id); }
@@ -1481,7 +1478,7 @@ function viewHem(){
       <button class="iconbtn" ${idx>=rounds.length-1?'disabled':''} onclick="window.__homeRoundStep(1)">Nästa →</button>
     </div>
     <div class="card">
-      <div class="subhead" style="margin-top:-4px">${ms.length ? '🔒 Spelstopp '+deadlineDayLabel(matchDateTime(ms[0]))+' kl '+hhmm(matchDateTime(ms[0]))+' ' : ''}</div>
+      <div class="subhead" style="margin-top:-4px">${ms.length ? '🔒 Spelstopp '+deadlineDayLabel(matchDateTime(ms[0]))+' kl '+hhmm(matchDateTime(ms[0]))+' · varje match stänger när den startar · sparas automatiskt' : ''}</div>
       ${ms.length? ms.map(m=>matchBlock(m, u.id)).join('') : '<div class="banner info">Inga matcher inlagda i den här omgången ännu.</div>'}
       <div id="rsb_${round}">${ms.length && ms.some(m=>!isLocked(m)) ? roundStatusBanner(round, ms) : ''}</div>
       ${ms.length ? roundSixBanner(round, u.id) : ''}
@@ -1992,7 +1989,7 @@ function adminTips(){
   return `
     <div class="card">
       <h2 style="font-size:16px;margin-bottom:6px">Blurra andras tips</h2>
-      <div class="subhead" style="margin-top:0">Andras tips blurras automatiskt från kl 23:00 kvällen före en matchdag, och visas igen när just den matchen startar. Du kan själv tvinga Blurra PÅ (alltid blurrat) eller AV (alltid synligt). Var och en ser alltid sina egna tips, och färdigspelade matcher visas som vanligt.</div>
+      <div class="subhead" style="margin-top:0">Andras tips blurras automatiskt när föregående omgång är klar (alla slutresultat inlagda), och visas igen när just den matchen startar. Du kan själv tvinga Blurra PÅ (alltid blurrat) eller AV (alltid synligt). Var och en ser alltid sina egna tips, och färdigspelade matcher visas som vanligt.</div>
       <div style="display:flex;align-items:center;gap:14px;margin-top:10px;flex-wrap:wrap">
         <button class="bigbtn${bm==='auto'?' secondary':''}" style="width:auto;padding:12px 26px" onclick="window.__toggleBlur()">🙈 Blurra: ${bmLbl}</button>
         <span style="color:var(--muted);font-size:14px">${bm==='auto'?'Följer klockan. Klicka för PÅ':bm==='on'?'Alltid blurrat. Klicka för AV':'Alltid synligt. Klicka för AUTO'}</span>
